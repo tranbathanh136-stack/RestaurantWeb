@@ -1,0 +1,32 @@
+/* Base stylesheet for Restaurant Web Order */
+:root {
+    --brand-accent: #f59e0b;
+    --brand-dark: #1f2937;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.dish-card img {
+    height: 190px;
+    object-fit: cover;
+}
+
+.table-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+.table-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+}
+
+@media print {
+    .no-print,
+    nav,
+    footer {
+        display: none !important;
+    }
+}

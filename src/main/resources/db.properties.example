@@ -1,0 +1,7 @@
+# Copy file nay thanh db.properties trong cung thu muc (db.properties da duoc .gitignore)
+db.host=localhost
+db.port=3306
+db.name=restaurant_web_order
+db.username=root
+db.password=
+db.params=useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh&useSSL=false&allowPublicKeyRetrieval=true

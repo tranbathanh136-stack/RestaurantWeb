@@ -1,0 +1,24 @@
+# Maven / Build outputs
+target/
+build/
+*.war
+*.jar
+*.class
+
+# IDE files (VS Code / Eclipse / IntelliJ)
+.vscode/
+.settings/
+.classpath
+.project
+.idea/
+*.iml
+
+# Local DB credentials (never commit)
+src/main/resources/db.properties
+
+# Local Tech Lead role & notes (keep local to avoid agent conflicts)
+ROLE_USER.md
+
+# OS generated files
+.DS_Store
+Thumbs.db
