@@ -2,8 +2,6 @@
 
 Dự án **Đề tài 23: Website Quản lý Nhà hàng theo hướng Web Order**, xây dựng bằng **Java Maven WAR + Apache Tomcat 9 (`javax.servlet`) + JSP/JSTL + MySQL 8.x (JDBC Type 4) + Bootstrap 5 + AJAX**.
 
-> Đọc kỹ [AGENT_RULES.md](AGENT_RULES.md) trước khi viết code hoặc sửa đổi cấu trúc dự án.
-
 ## 1. Yêu cầu môi trường
 - **JDK:** 11 / 17+ (compile release `17`)
 - **Apache Maven:** 3.9+

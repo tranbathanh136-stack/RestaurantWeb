@@ -16,7 +16,8 @@ build/
 # Local DB credentials (never commit)
 src/main/resources/db.properties
 
-# Local Tech Lead role & notes (keep local to avoid agent conflicts)
+# Local Tech Lead rules & notes (keep local to avoid agent conflicts)
+AGENT_RULES.md
 ROLE_USER.md
 
 # OS generated files
