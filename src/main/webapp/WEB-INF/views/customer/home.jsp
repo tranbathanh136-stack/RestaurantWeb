@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <c:if test="${not empty sessionScope.flashSuccess or not empty sessionScope.flashError}">
@@ -12,7 +13,7 @@
 <c:set var="canOrderCart" value="${empty sessionScope.currentUser or sessionScope.currentUser.role == 'USER'}" />
 
 <main>
-    <!-- Hero Banner -->
+
     <section class="bg-dark text-light py-5 border-top border-secondary border-opacity-25">
         <div class="container py-3">
             <div class="row align-items-center g-4">
@@ -73,7 +74,6 @@
         </div>
     </section>
 
-    <!-- Categories -->
     <section class="container my-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="h4 fw-bold mb-0">Danh mục thực đơn</h2>
@@ -96,7 +96,6 @@
         </div>
     </section>
 
-    <!-- Featured Dishes -->
     <section class="container mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
@@ -118,8 +117,9 @@
                 <div class="row g-4">
                     <c:forEach var="item" items="${featuredItems}">
                         <c:set var="imgSrc" value="${not empty item.imageUrl ? item.imageUrl : '/assets/images/default-dish.svg'}" />
+                        <c:set var="hasSize" value="${item.categoryId != 6 or fn:contains(item.name, 'Trà') or fn:contains(item.name, 'Nước ép') or fn:contains(item.name, 'Cà phê')}" />
                         <div class="col-sm-6 col-lg-3">
-                            <div class="card dish-card h-100 border-0 shadow-sm">
+                            <div class="card dish-card js-dish-card h-100 border-0 shadow-sm">
                                 <a href="${pageContext.request.contextPath}/menu/detail?id=${item.id}">
                                     <img src="${pageContext.request.contextPath}${imgSrc}"
                                          class="card-img-top"
@@ -139,22 +139,28 @@
                                             <c:out value="${item.name}" />
                                         </a>
                                     </h3>
-                                    <p class="small text-muted flex-grow-1 mb-3">
+                                    <p class="small text-muted flex-grow-1 mb-2">
                                         <c:out value="${item.description}" />
                                     </p>
-                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                                        <span class="fw-bold text-danger">
-                                            <fmt:formatNumber value="${item.price}" type="number" groupingUsed="true" />đ
-                                        </span>
-                                        <c:if test="${canOrderCart}">
+                                    <div class="fw-bold text-danger mb-2 js-dish-price" data-base-price="${item.price}">
+                                        <fmt:formatNumber value="${item.price}" type="number" groupingUsed="true" />đ
+                                    </div>
+                                    <c:if test="${canOrderCart}">
+                                        <div class="d-flex align-items-center gap-1 pt-2 border-top">
+                                            <c:if test="${hasSize}">
+                                                <select class="form-select form-select-sm js-customer-size-select" style="width:auto;min-width:88px;" aria-label="Chọn cỡ">
+                                                    <option value="MEDIUM" selected>Vừa</option>
+                                                    <option value="LARGE">Lớn (+40%)</option>
+                                                </select>
+                                            </c:if>
                                             <button type="button"
-                                                    class="btn btn-warning btn-sm fw-semibold js-quick-add"
+                                                    class="btn btn-warning btn-sm fw-semibold flex-grow-1 js-quick-add"
                                                     data-item-id="${item.id}"
                                                     data-item-name="<c:out value='${item.name}' />">
                                                 <i class="bi bi-cart-plus me-1"></i>Thêm
                                             </button>
-                                        </c:if>
-                                    </div>
+                                        </div>
+                                    </c:if>
                                 </div>
                             </div>
                         </div>

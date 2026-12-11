@@ -1,6 +1,3 @@
-/**
- * Shared client utilities (format VND, update cart badge).
- */
 const AppUtil = {
     getContextPath() {
         return document.body.dataset.contextPath || '';

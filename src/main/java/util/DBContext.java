@@ -7,9 +7,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-/**
- * Quản lý kết nối JDBC MySQL 8.x đọc cấu hình từ classpath: db.properties.
- */
 public final class DBContext {
 
     private static final String DEFAULT_PARAMS =
@@ -51,7 +48,6 @@ public final class DBContext {
             throw new IllegalStateException("Lỗi đọc file db.properties.", e);
         }
 
-        // Fallback đọc db.properties.example nếu thành viên chưa kịp copy db.properties
         try (InputStream fallback = DBContext.class.getClassLoader().getResourceAsStream("db.properties.example")) {
             if (fallback != null) {
                 props.load(fallback);
@@ -62,29 +58,20 @@ public final class DBContext {
         return props;
     }
 
-    /**
-     * Mở kết nối mới tới MySQL. Luôn đóng bằng try-with-resources hoặc trong finally của BO Transaction.
-     */
     public static Connection getConnection() throws SQLException {
         return DriverManager.getConnection(JDBC_URL, DB_USER, DB_PASSWORD);
     }
 
-    /**
-     * Hỗ trợ rollback an toàn trong khối catch của JDBC Transaction.
-     */
     public static void rollbackQuietly(Connection conn) {
         if (conn != null) {
             try {
                 conn.rollback();
             } catch (SQLException ignored) {
-                // Ignore rollback failure
+
             }
         }
     }
 
-    /**
-     * Khôi phục autoCommit=true và đóng kết nối an toàn trong khối finally.
-     */
     public static void closeQuietly(Connection conn) {
         if (conn != null) {
             try {
@@ -92,12 +79,12 @@ public final class DBContext {
                     conn.setAutoCommit(true);
                 }
             } catch (SQLException ignored) {
-                // Ignore reset failure
+
             }
             try {
                 conn.close();
             } catch (SQLException ignored) {
-                // Ignore close failure
+
             }
         }
     }

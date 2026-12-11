@@ -36,11 +36,17 @@ public class ReservationBO {
         private final int menuItemId;
         private final int quantity;
         private final String itemNote;
+        private final String sizeOption;
 
         public PreorderRequestItem(int menuItemId, int quantity, String itemNote) {
+            this(menuItemId, quantity, itemNote, "MEDIUM");
+        }
+
+        public PreorderRequestItem(int menuItemId, int quantity, String itemNote, String sizeOption) {
             this.menuItemId = menuItemId;
             this.quantity = quantity;
             this.itemNote = itemNote == null ? "" : itemNote.trim();
+            this.sizeOption = OrderBO.isLargeSelection(sizeOption) ? "LARGE" : "MEDIUM";
         }
 
         public int getMenuItemId() {
@@ -55,6 +61,10 @@ public class ReservationBO {
             return itemNote;
         }
 
+        public String getSizeOption() {
+            return sizeOption;
+        }
+
         public static List<PreorderRequestItem> fromCartItems(List<CartItem> cartItems) {
             List<PreorderRequestItem> list = new ArrayList<>();
             if (cartItems == null) {
@@ -62,7 +72,8 @@ public class ReservationBO {
             }
             for (CartItem ci : cartItems) {
                 if (ci != null && ci.getMenuItemId() > 0 && ci.getQuantity() > 0) {
-                    list.add(new PreorderRequestItem(ci.getMenuItemId(), ci.getQuantity(), ci.getItemNote()));
+                    String size = OrderBO.isLargeSelection(ci.getItemName()) ? "LARGE" : "MEDIUM";
+                    list.add(new PreorderRequestItem(ci.getMenuItemId(), ci.getQuantity(), ci.getItemNote(), size));
                 }
             }
             return list;
@@ -138,12 +149,14 @@ public class ReservationBO {
                     throw new IllegalArgumentException("Món \"" + badName + "\" hiện tạm hết hoặc không còn phục vụ.");
                 }
 
-                long unitPrice = dbItem.getPrice();
+                boolean isLarge = OrderBO.isLargeSelection(req.getSizeOption()) && OrderBO.supportsSizeOption(dbItem);
+                long unitPrice = OrderBO.resolveUnitPrice(dbItem, isLarge);
+                String displayName = OrderBO.resolveDisplayName(dbItem, isLarge);
                 long lineTotal = unitPrice * req.getQuantity();
 
                 ReservationItem resItem = new ReservationItem();
                 resItem.setMenuItemId(dbItem.getId());
-                resItem.setItemName(dbItem.getName());
+                resItem.setItemName(displayName);
                 resItem.setUnitPrice(unitPrice);
                 resItem.setQuantity(req.getQuantity());
                 resItem.setItemNote(req.getItemNote().isEmpty() ? null : req.getItemNote());
@@ -322,15 +335,17 @@ public class ReservationBO {
             if (item == null || item.getMenuItemId() <= 0 || item.getQuantity() <= 0) {
                 continue;
             }
-            String key = item.getMenuItemId() + "|" + item.getItemNote();
+            String key = item.getMenuItemId() + "|" + item.getSizeOption() + "|" + item.getItemNote();
             PreorderRequestItem existing = merged.get(key);
             if (existing == null) {
-                merged.put(key, new PreorderRequestItem(item.getMenuItemId(), item.getQuantity(), item.getItemNote()));
+                merged.put(key, new PreorderRequestItem(
+                        item.getMenuItemId(), item.getQuantity(), item.getItemNote(), item.getSizeOption()));
             } else {
                 merged.put(key, new PreorderRequestItem(
                         item.getMenuItemId(),
                         existing.getQuantity() + item.getQuantity(),
-                        item.getItemNote()));
+                        item.getItemNote(),
+                        item.getSizeOption()));
             }
         }
         return new ArrayList<>(merged.values());

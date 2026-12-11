@@ -5,7 +5,7 @@ import java.sql.Timestamp;
 public class MenuItem {
     private int id;
     private int categoryId;
-    private String categoryName; // Optional join display field
+    private String categoryName;
     private String name;
     private String description;
     private long price;

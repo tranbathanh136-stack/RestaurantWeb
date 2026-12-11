@@ -10,9 +10,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import util.FileUploadUtil;
 
-/**
- * Phục vụ ảnh upload runtime lưu ngoài thư mục WAR tại đường dẫn /uploads/* (chống Path Traversal).
- */
 @WebServlet(name = "UploadServlet", urlPatterns = {"/uploads/*"})
 public class UploadServlet extends HttpServlet {
 

@@ -8,15 +8,11 @@ import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 
-/**
- * Ép mã hóa UTF-8 cho toàn bộ Request/Response.
- * Khai báo thứ tự chạy đầu tiên trong WEB-INF/web.xml (KHÔNG gắn @WebFilter).
- */
 public class EncodingFilter implements Filter {
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
-        // No-op
+
     }
 
     @Override
@@ -31,6 +27,6 @@ public class EncodingFilter implements Filter {
 
     @Override
     public void destroy() {
-        // No-op
+
     }
 }

@@ -16,6 +16,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import model.bean.CartItem;
 import model.bean.MenuItem;
+import model.bo.OrderBO;
 import model.dao.MenuItemDAO;
 import model.dao.ReservationDAO;
 import util.AppConstants;
@@ -152,26 +153,31 @@ public class CartServlet extends HttpServlet {
 
         String itemNote = normalizeNote(request.getParameter("itemNote"));
         MenuItem dbItem = requireAvailableMenuItem(menuItemId);
+        boolean isLarge = OrderBO.isLargeSelection(request.getParameter("size")) && OrderBO.supportsSizeOption(dbItem);
+        String resolvedName = OrderBO.resolveDisplayName(dbItem, isLarge);
+        long resolvedPrice = OrderBO.resolveUnitPrice(dbItem, isLarge);
 
         for (CartItem existing : cart) {
-            if (existing.getMenuItemId() == menuItemId && safeNote(existing.getItemNote()).equals(itemNote)) {
+            if (existing.getMenuItemId() == menuItemId
+                    && resolvedName.equals(existing.getItemName())
+                    && safeNote(existing.getItemNote()).equals(itemNote)) {
                 int newQty = Math.min(MAX_ITEM_QTY, existing.getQuantity() + quantity);
                 existing.setQuantity(newQty);
-                existing.setItemName(dbItem.getName());
-                existing.setUnitPrice(dbItem.getPrice());
+                existing.setItemName(resolvedName);
+                existing.setUnitPrice(resolvedPrice);
                 existing.setImageUrl(dbItem.getImageUrl());
-                return "Đã cập nhật số lượng \"" + dbItem.getName() + "\" trong giỏ hàng.";
+                return "Đã cập nhật số lượng \"" + resolvedName + "\" trong giỏ hàng.";
             }
         }
 
         cart.add(new CartItem(
                 dbItem.getId(),
-                dbItem.getName(),
-                dbItem.getPrice(),
+                resolvedName,
+                resolvedPrice,
                 dbItem.getImageUrl(),
                 quantity,
                 itemNote));
-        return "Đã thêm \"" + dbItem.getName() + "\" vào giỏ hàng.";
+        return "Đã thêm \"" + resolvedName + "\" vào giỏ hàng.";
     }
 
     private String handleUpdateItem(HttpServletRequest request, List<CartItem> cart) throws SQLException {
@@ -198,24 +204,28 @@ public class CartServlet extends HttpServlet {
 
         CartItem target = cart.get(idx);
         MenuItem dbItem = requireAvailableMenuItem(target.getMenuItemId());
+        boolean isLarge = OrderBO.isLargeSelection(target.getItemName()) && OrderBO.supportsSizeOption(dbItem);
+        String resolvedName = OrderBO.resolveDisplayName(dbItem, isLarge);
+        long resolvedPrice = OrderBO.resolveUnitPrice(dbItem, isLarge);
 
         String rawNote = request.getParameter("itemNote");
         String newNote = (rawNote != null) ? normalizeNote(rawNote) : safeNote(target.getItemNote());
 
         target.setQuantity(quantity);
         target.setItemNote(newNote);
-        target.setItemName(dbItem.getName());
-        target.setUnitPrice(dbItem.getPrice());
+        target.setItemName(resolvedName);
+        target.setUnitPrice(resolvedPrice);
         target.setImageUrl(dbItem.getImageUrl());
 
         for (int i = 0; i < cart.size(); i++) {
             if (i != idx) {
                 CartItem other = cart.get(i);
                 if (other.getMenuItemId() == target.getMenuItemId()
+                        && resolvedName.equals(other.getItemName())
                         && safeNote(other.getItemNote()).equals(newNote)) {
                     other.setQuantity(Math.min(MAX_ITEM_QTY, other.getQuantity() + target.getQuantity()));
-                    other.setItemName(dbItem.getName());
-                    other.setUnitPrice(dbItem.getPrice());
+                    other.setItemName(resolvedName);
+                    other.setUnitPrice(resolvedPrice);
                     other.setImageUrl(dbItem.getImageUrl());
                     cart.remove(idx);
                     break;
@@ -282,8 +292,9 @@ public class CartServlet extends HttpServlet {
             if (dbItem == null || dbItem.isDeleted() || !dbItem.isAvailable()) {
                 unavailableIds.add(ci.getMenuItemId());
             } else {
-                ci.setItemName(dbItem.getName());
-                ci.setUnitPrice(dbItem.getPrice());
+                boolean isLarge = OrderBO.isLargeSelection(ci.getItemName()) && OrderBO.supportsSizeOption(dbItem);
+                ci.setItemName(OrderBO.resolveDisplayName(dbItem, isLarge));
+                ci.setUnitPrice(OrderBO.resolveUnitPrice(dbItem, isLarge));
                 ci.setImageUrl(dbItem.getImageUrl());
             }
         }

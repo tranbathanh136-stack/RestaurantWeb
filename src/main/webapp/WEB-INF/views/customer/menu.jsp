@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <jsp:include page="/WEB-INF/views/common/toast.jsp" />
@@ -24,8 +25,7 @@
         </c:if>
     </div>
 
-    <!-- Filter Form -->
-    <form method="get" action="${pageContext.request.contextPath}/menu" class="card border-0 shadow-sm mb-4">
+    <form id="menuFilterForm" method="get" action="${pageContext.request.contextPath}/menu" class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
@@ -46,12 +46,12 @@
                 </div>
                 <div class="col-6 col-md-2">
                     <label for="minPrice" class="form-label small fw-semibold">Giá từ (VNĐ)</label>
-                    <input type="number" class="form-control" id="minPrice" name="minPrice" min="0" step="5000"
+                    <input type="number" class="form-control <c:if test='${not empty priceRangeError}'>is-invalid</c:if>" id="minPrice" name="minPrice" min="0" step="5000"
                            value="<c:out value='${minPrice}' />" placeholder="0">
                 </div>
                 <div class="col-6 col-md-2">
                     <label for="maxPrice" class="form-label small fw-semibold">Đến giá (VNĐ)</label>
-                    <input type="number" class="form-control" id="maxPrice" name="maxPrice" min="0" step="5000"
+                    <input type="number" class="form-control <c:if test='${not empty priceRangeError}'>is-invalid</c:if>" id="maxPrice" name="maxPrice" min="0" step="5000"
                            value="<c:out value='${maxPrice}' />" placeholder="500000">
                 </div>
                 <div class="col-md-2 d-flex flex-column gap-2">
@@ -70,10 +70,15 @@
                     </div>
                 </div>
             </div>
+            <div id="priceRangeAlert"
+                 class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 small mt-3 mb-0 <c:if test='${empty priceRangeError}'>d-none</c:if>"
+                 role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="priceRangeAlertText"><c:out value="${priceRangeError}" /></span>
+            </div>
         </div>
     </form>
 
-    <!-- Menu Grid -->
     <c:choose>
         <c:when test="${empty menuItems}">
             <div class="card border-0 shadow-sm text-center py-5">
@@ -89,8 +94,9 @@
             <div class="row g-4">
                 <c:forEach var="item" items="${menuItems}">
                     <c:set var="imgSrc" value="${not empty item.imageUrl ? item.imageUrl : '/assets/images/default-dish.svg'}" />
+                    <c:set var="hasSize" value="${item.categoryId != 6 or fn:contains(item.name, 'Trà') or fn:contains(item.name, 'Nước ép') or fn:contains(item.name, 'Cà phê')}" />
                     <div class="col-md-6 col-lg-4">
-                        <div class="card dish-card h-100 border-0 shadow-sm">
+                        <div class="card dish-card js-dish-card h-100 border-0 shadow-sm">
                             <a href="${pageContext.request.contextPath}/menu/detail?id=${item.id}">
                                 <img src="${pageContext.request.contextPath}${imgSrc}"
                                      class="card-img-top"
@@ -117,50 +123,56 @@
                                         <c:out value="${item.name}" />
                                     </a>
                                 </h2>
-                                <p class="small text-muted flex-grow-1 mb-3">
+                                <p class="small text-muted flex-grow-1 mb-2">
                                     <c:out value="${item.description}" />
                                 </p>
-                                <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-                                    <span class="fs-5 fw-bold text-danger">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fs-5 fw-bold text-danger js-dish-price" data-base-price="${item.price}">
                                         <fmt:formatNumber value="${item.price}" type="number" groupingUsed="true" />đ
                                     </span>
-                                    <div class="d-flex gap-1">
-                                        <a href="${pageContext.request.contextPath}/menu/detail?id=${item.id}"
-                                           class="btn btn-outline-secondary btn-sm">Chi tiết</a>
-                                        <c:if test="${canOrderCart}">
-                                            <c:choose>
-                                                <c:when test="${item.available}">
-                                                    <button type="button"
-                                                            class="btn btn-outline-dark btn-sm js-open-note-modal"
-                                                            data-bs-toggle="modal"
-                                                            data-bs-target="#quickNoteModal"
-                                                            data-item-id="${item.id}"
-                                                            data-item-name="<c:out value='${item.name}' />"
-                                                            data-item-price="${item.price}"
-                                                            title="Chọn số lượng & ghi chú">
-                                                        <i class="bi bi-pencil-square"></i>
-                                                    </button>
-                                                    <button type="button"
-                                                            class="btn btn-warning btn-sm fw-semibold js-quick-add"
-                                                            data-item-id="${item.id}"
-                                                            data-item-name="<c:out value='${item.name}' />">
-                                                        <i class="bi bi-cart-plus me-1"></i>Thêm
-                                                    </button>
-                                                </c:when>
-                                                <c:otherwise>
-                                                    <button type="button" class="btn btn-secondary btn-sm" disabled>Hết món</button>
-                                                </c:otherwise>
-                                            </c:choose>
-                                        </c:if>
-                                    </div>
+                                    <a href="${pageContext.request.contextPath}/menu/detail?id=${item.id}"
+                                       class="btn btn-outline-secondary btn-sm">Chi tiết</a>
                                 </div>
+                                <c:if test="${canOrderCart}">
+                                    <div class="d-flex align-items-center gap-1 pt-2 border-top">
+                                        <c:choose>
+                                            <c:when test="${item.available}">
+                                                <c:if test="${hasSize}">
+                                                    <select class="form-select form-select-sm js-customer-size-select" style="width:auto;min-width:96px;" aria-label="Chọn cỡ phần">
+                                                        <option value="MEDIUM" selected>Vừa</option>
+                                                        <option value="LARGE">Lớn (+40%)</option>
+                                                    </select>
+                                                </c:if>
+                                                <button type="button"
+                                                        class="btn btn-outline-dark btn-sm js-open-note-modal"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#quickNoteModal"
+                                                        data-item-id="${item.id}"
+                                                        data-item-name="<c:out value='${item.name}' />"
+                                                        data-item-price="${item.price}"
+                                                        data-has-size="${hasSize}"
+                                                        title="Chọn số lượng & ghi chú">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-warning btn-sm fw-semibold flex-grow-1 js-quick-add"
+                                                        data-item-id="${item.id}"
+                                                        data-item-name="<c:out value='${item.name}' />">
+                                                    <i class="bi bi-cart-plus me-1"></i>Thêm
+                                                </button>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <button type="button" class="btn btn-secondary btn-sm w-100" disabled>Hết món</button>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </div>
+                                </c:if>
                             </div>
                         </div>
                     </div>
                 </c:forEach>
             </div>
 
-            <!-- Pagination -->
             <c:if test="${totalPages > 1}">
                 <nav class="mt-4" aria-label="Phân trang thực đơn">
                     <ul class="pagination justify-content-center">
@@ -184,7 +196,6 @@
     </c:choose>
 </main>
 
-<!-- Modal chọn số lượng & ghi chú món -->
 <c:if test="${canOrderCart}">
     <div class="modal fade" id="quickNoteModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -199,6 +210,13 @@
                         <div class="mb-3">
                             <div class="fw-bold fs-5" id="modalDishName"></div>
                             <div class="text-danger fw-semibold" id="modalDishPrice"></div>
+                        </div>
+                        <div class="mb-3" id="modalSizeGroup">
+                            <label for="modalSize" class="form-label fw-semibold">Kích cỡ phần</label>
+                            <select class="form-select" id="modalSize" name="size">
+                                <option value="MEDIUM" selected>Cỡ: Vừa</option>
+                                <option value="LARGE">Cỡ: Lớn (+40%)</option>
+                            </select>
                         </div>
                         <div class="mb-3">
                             <label for="modalQuantity" class="form-label fw-semibold">Số lượng</label>

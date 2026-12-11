@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <jsp:include page="/WEB-INF/views/common/toast.jsp" />
@@ -31,17 +32,18 @@
         </div>
     </c:if>
 
-    <!-- Hidden prefill items for customer.js (zero scriptlet) -->
     <c:forEach var="ci" items="${prefillCartItems}">
         <div class="d-none js-prefill-preorder-item"
              data-id="${ci.menuItemId}"
              data-qty="${ci.quantity}"
+             data-size="${fn:endsWith(ci.itemName, ' (Cỡ lớn)') ? 'LARGE' : 'MEDIUM'}"
              data-note="<c:out value='${ci.itemNote}' />"></div>
     </c:forEach>
     <c:forEach var="si" items="${submittedPreorderItems}">
         <div class="d-none js-prefill-preorder-item"
              data-id="${si.menuItemId}"
              data-qty="${si.quantity}"
+             data-size="${si.sizeOption}"
              data-note="<c:out value='${si.itemNote}' />"></div>
     </c:forEach>
 
@@ -55,7 +57,6 @@
                     <input type="hidden" name="fromCart" value="1">
                 </c:if>
 
-                <!-- Step 1: Table Reservation Info -->
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-white py-3 fw-bold">
                         1. Thông tin đặt bàn
@@ -106,7 +107,6 @@
                     </div>
                 </div>
 
-                <!-- Step 2: Optional Pre-order -->
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                         <div class="form-check form-switch mb-0">
@@ -120,7 +120,7 @@
                     </div>
 
                     <div id="preorder-section" class="card-body d-none">
-                        <!-- Selected Pre-order Items -->
+
                         <h2 class="h6 fw-bold mb-2">Món đã chọn đặt trước</h2>
                         <div class="table-responsive mb-3">
                             <table class="table table-sm align-middle">
@@ -154,7 +154,6 @@
                             </div>
                         </div>
 
-                        <!-- Menu Catalog Picker -->
                         <h2 class="h6 fw-bold mb-2">Chọn nhanh từ thực đơn đang phục vụ</h2>
                         <div class="row g-2 mb-3">
                             <div class="col-md-7">
@@ -175,23 +174,43 @@
                             <table class="table table-sm table-hover align-middle mb-0">
                                 <tbody>
                                     <c:forEach var="m" items="${availableMenuItems}">
+                                        <c:set var="mImg" value="${not empty m.imageUrl ? m.imageUrl : '/assets/images/default-dish.svg'}" />
+                                        <c:set var="hasSize" value="${m.categoryId != 6 or fn:contains(m.name, 'Trà') or fn:contains(m.name, 'Nước ép') or fn:contains(m.name, 'Cà phê')}" />
                                         <tr class="preorder-menu-row"
                                             data-id="${m.id}"
                                             data-name="<c:out value='${m.name}' />"
                                             data-price="${m.price}"
+                                            data-has-size="${hasSize}"
                                             data-category-id="${m.categoryId}"
                                             data-search="<c:out value='${m.name} ${m.categoryName}' />">
                                             <td class="ps-3">
-                                                <div class="fw-semibold small"><c:out value="${m.name}" /></div>
-                                                <div class="text-muted" style="font-size:0.75rem;"><c:out value="${m.categoryName}" /></div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <img src="${pageContext.request.contextPath}${mImg}"
+                                                         alt="<c:out value='${m.name}' />"
+                                                         class="rounded border flex-shrink-0"
+                                                         style="width:48px;height:48px;object-fit:cover;"
+                                                         onerror="this.src='${pageContext.request.contextPath}/assets/images/default-dish.svg'">
+                                                    <div>
+                                                        <div class="fw-semibold small"><c:out value="${m.name}" /></div>
+                                                        <div class="text-muted" style="font-size:0.75rem;"><c:out value="${m.categoryName}" /></div>
+                                                    </div>
+                                                </div>
                                             </td>
-                                            <td class="text-end fw-semibold text-danger small text-nowrap">
+                                            <td class="text-end fw-semibold text-danger small text-nowrap js-preorder-row-price" data-base-price="${m.price}">
                                                 <fmt:formatNumber value="${m.price}" type="number" groupingUsed="true" />đ
                                             </td>
-                                            <td class="text-end pe-3" style="width:90px;">
-                                                <button type="button" class="btn btn-outline-warning text-dark btn-sm py-0 px-2 js-preorder-add">
-                                                    + Chọn
-                                                </button>
+                                            <td class="text-end pe-3" style="width:195px;">
+                                                <div class="d-inline-flex align-items-center gap-1">
+                                                    <c:if test="${hasSize}">
+                                                        <select class="form-select form-select-sm py-0 js-preorder-size-select" style="width:auto;min-width:86px;" aria-label="Chọn cỡ">
+                                                            <option value="MEDIUM" selected>Vừa</option>
+                                                            <option value="LARGE">Lớn (+40%)</option>
+                                                        </select>
+                                                    </c:if>
+                                                    <button type="button" class="btn btn-outline-warning text-dark btn-sm py-0 px-2 text-nowrap js-preorder-add">
+                                                        + Chọn
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     </c:forEach>
@@ -209,7 +228,6 @@
             </form>
         </div>
 
-        <!-- Sidebar Info -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-dark text-white py-3 fw-bold">

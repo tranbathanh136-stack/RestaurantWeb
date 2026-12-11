@@ -9,7 +9,7 @@ public class Order {
     private Integer userId;
     private Integer staffId;
     private Integer tableId;
-    private String tableCode; // Optional join display field
+    private String tableCode;
     private Integer reservationId;
     private String receiverName;
     private String receiverPhone;

@@ -8,9 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.servlet.http.HttpServletResponse;
 
-/**
- * Tiện ích xuất JSON chuẩn UTF-8 cho các AJAX endpoints (/api/*).
- */
 public final class JsonUtil {
 
     private static final Gson GSON = new GsonBuilder()

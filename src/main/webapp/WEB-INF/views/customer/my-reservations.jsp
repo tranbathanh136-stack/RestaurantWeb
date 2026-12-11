@@ -21,7 +21,6 @@
         </a>
     </div>
 
-    <!-- Status filter tabs -->
     <div class="d-flex flex-wrap gap-2 mb-4">
         <a href="${pageContext.request.contextPath}/reservation/list"
            class="btn btn-sm <c:choose><c:when test='${empty selectedStatus}'>btn-dark</c:when><c:otherwise>btn-outline-dark</c:otherwise></c:choose>">
@@ -143,7 +142,6 @@
                                 </c:if>
                             </div>
 
-                            <!-- Pre-order Items & Deposit QR Box -->
                             <c:if test="${r.hasPreorder}">
                                 <div class="border-top pt-3 mt-2">
                                     <div class="row g-4">

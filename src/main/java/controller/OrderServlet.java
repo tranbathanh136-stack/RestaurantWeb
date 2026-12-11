@@ -22,9 +22,6 @@ import model.bean.User;
 import model.bo.OrderBO;
 import util.AppConstants;
 
-/**
- * Controller quản lý Checkout Online, Lịch sử đơn hàng của User & In Hóa đơn (FR-12, FR-13, FR-19).
- */
 @WebServlet(name = "OrderServlet", urlPatterns = {"/checkout", "/orders", "/orders/*", "/invoice"})
 public class OrderServlet extends HttpServlet {
 
@@ -127,7 +124,7 @@ public class OrderServlet extends HttpServlet {
         Timestamp pickupTime = null;
         if ("TAKEAWAY".equals(orderType) && pickupTimeRaw != null && !pickupTimeRaw.isEmpty()) {
             try {
-                // Input type="datetime-local" format: yyyy-MM-ddTHH:mm
+
                 pickupTime = Timestamp.valueOf(LocalDateTime.parse(pickupTimeRaw));
             } catch (Exception e) {
                 setFlashError(request, "Định dạng giờ nhận mang về không hợp lệ.");

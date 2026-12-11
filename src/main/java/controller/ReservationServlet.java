@@ -292,6 +292,7 @@ public class ReservationServlet extends HttpServlet {
         String[] itemIds = request.getParameterValues("preorderItemId");
         String[] qtys = request.getParameterValues("preorderQty");
         String[] notes = request.getParameterValues("preorderNote");
+        String[] sizes = request.getParameterValues("preorderSize");
 
         List<ReservationBO.PreorderRequestItem> list = new ArrayList<>();
         if (itemIds == null || qtys == null) {
@@ -304,7 +305,8 @@ public class ReservationServlet extends HttpServlet {
             Integer qty = parsePositiveInt(qtys[i]);
             if (itemId != null && qty != null) {
                 String itemNote = (notes != null && i < notes.length) ? notes[i] : "";
-                list.add(new ReservationBO.PreorderRequestItem(itemId, qty, itemNote));
+                String itemSize = (sizes != null && i < sizes.length) ? sizes[i] : "MEDIUM";
+                list.add(new ReservationBO.PreorderRequestItem(itemId, qty, itemNote, itemSize));
             }
         }
         return list;

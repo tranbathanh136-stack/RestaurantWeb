@@ -81,14 +81,17 @@ public class OrderBO {
                 if (fresh == null || !fresh.isAvailable() || fresh.isDeleted()) {
                     throw new IllegalArgumentException("Món \"" + ci.getItemName() + "\" hiện đã tạm hết hàng.");
                 }
+                boolean isLarge = isLargeSelection(ci.getItemName()) && supportsSizeOption(fresh);
+                long unitPrice = resolveUnitPrice(fresh, isLarge);
+                String displayName = resolveDisplayName(fresh, isLarge);
                 OrderItem oi = new OrderItem();
                 oi.setMenuItemId(fresh.getId());
-                oi.setItemName(fresh.getName());
-                oi.setUnitPrice(fresh.getPrice());
+                oi.setItemName(displayName);
+                oi.setUnitPrice(unitPrice);
                 oi.setQuantity(ci.getQuantity());
                 oi.setItemNote(trimToNull(ci.getItemNote()));
                 oi.setItemStatus("PENDING");
-                oi.setLineTotal(fresh.getPrice() * ci.getQuantity());
+                oi.setLineTotal(unitPrice * ci.getQuantity());
                 verifiedItems.add(oi);
                 subtotal += oi.getLineTotal();
             }
@@ -483,10 +486,9 @@ public class OrderBO {
                 throw new IllegalArgumentException("Món ăn không tồn tại hoặc tạm hết hàng.");
             }
 
-            boolean isLarge = ("LARGE".equalsIgnoreCase(sizeOption) || "Lớn".equalsIgnoreCase(sizeOption))
-                    && supportsSizeOption(fresh);
-            long unitPrice = isLarge ? calculateLargePrice(fresh.getPrice()) : fresh.getPrice();
-            String displayName = isLarge ? (fresh.getName() + " (Cỡ lớn)") : fresh.getName();
+            boolean isLarge = isLargeSelection(sizeOption) && supportsSizeOption(fresh);
+            long unitPrice = resolveUnitPrice(fresh, isLarge);
+            String displayName = resolveDisplayName(fresh, isLarge);
 
             OrderItem oi = new OrderItem();
             oi.setOrderId(orderId);
@@ -510,7 +512,19 @@ public class OrderBO {
         }
     }
 
-    private boolean supportsSizeOption(MenuItem item) {
+    public static final String LARGE_SUFFIX = " (Cỡ lớn)";
+
+    public static boolean isLargeSelection(String sizeOrName) {
+        if (sizeOrName == null) {
+            return false;
+        }
+        String trimmed = sizeOrName.trim();
+        return "LARGE".equalsIgnoreCase(trimmed)
+                || "Lớn".equalsIgnoreCase(trimmed)
+                || trimmed.endsWith(LARGE_SUFFIX);
+    }
+
+    public static boolean supportsSizeOption(MenuItem item) {
         if (item == null) {
             return false;
         }
@@ -519,6 +533,14 @@ public class OrderBO {
         }
         String name = item.getName() != null ? item.getName() : "";
         return name.contains("Trà") || name.contains("Nước ép") || name.contains("Cà phê");
+    }
+
+    public static long resolveUnitPrice(MenuItem item, boolean isLarge) {
+        return isLarge ? calculateLargePrice(item.getPrice()) : item.getPrice();
+    }
+
+    public static String resolveDisplayName(MenuItem item, boolean isLarge) {
+        return isLarge ? (item.getName() + LARGE_SUFFIX) : item.getName();
     }
 
     public static long calculateLargePrice(long basePrice) {

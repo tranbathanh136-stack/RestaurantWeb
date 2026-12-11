@@ -155,7 +155,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Đổi trạng thái chế biến món
     tbody.addEventListener('change', function (e) {
         const sel = e.target.closest('.pos-status-select');
         if (!sel) return;
@@ -166,7 +165,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Lọc nhanh thực đơn ở client
     function filterMenuCards() {
         const kw = (searchInput.value || '').trim().toLowerCase();
         const catId = catFilter.value;

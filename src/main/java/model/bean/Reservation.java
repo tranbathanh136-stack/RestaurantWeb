@@ -9,7 +9,7 @@ public class Reservation {
     private String reservationCode;
     private int userId;
     private Integer tableId;
-    private String tableCode; // Optional join display field
+    private String tableCode;
     private Date reservationDate;
     private Time reservationTime;
     private int durationMinutes;

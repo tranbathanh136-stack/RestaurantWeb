@@ -91,7 +91,6 @@
                     </table>
                 </div>
 
-                <!-- Khu vực QR chuyển khoản cho đơn Online chưa thanh toán -->
                 <c:set var="needBankProof" value="false" />
                 <c:set var="existingRef" value="" />
                 <c:forEach var="p" items="${selectedPayments}">

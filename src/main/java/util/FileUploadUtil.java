@@ -14,15 +14,12 @@ import java.util.Set;
 import java.util.UUID;
 import javax.servlet.http.Part;
 
-/**
- * Lưu trữ ảnh upload runtime an toàn ngoài thư mục WAR (Hybrid 2 lớp - Mục 8.4).
- */
 public final class FileUploadUtil {
 
     private static final Set<String> ALLOWED_EXTENSIONS = new HashSet<>(
             Arrays.asList(".jpg", ".jpeg", ".png", ".webp")
     );
-    private static final long DEFAULT_MAX_SIZE = 5L * 1024L * 1024L; // 5MB
+    private static final long DEFAULT_MAX_SIZE = 5L * 1024L * 1024L;
 
     private static final Path BASE_UPLOAD_DIR;
     private static final long MAX_FILE_SIZE;
@@ -34,7 +31,7 @@ public final class FileUploadUtil {
                 props.load(in);
             }
         } catch (IOException ignored) {
-            // Use defaults
+
         }
 
         String configuredDir = props.getProperty("upload.base.dir", "").trim();
@@ -64,9 +61,6 @@ public final class FileUploadUtil {
         return BASE_UPLOAD_DIR;
     }
 
-    /**
-     * Lưu Part upload vào thư mục con (ví dụ "menu" hoặc "qr") và trả về đường dẫn tương đối "/uploads/<subFolder>/<uuid>.<ext>".
-     */
     public static String saveImage(Part filePart, String subFolder) throws IOException {
         if (filePart == null || filePart.getSize() <= 0) {
             return null;
@@ -101,9 +95,6 @@ public final class FileUploadUtil {
         return "/uploads/" + safeFolder + "/" + fileName;
     }
 
-    /**
-     * Resolve đường dẫn từ request pathInfo (ví dụ "/menu/abc.png") an toàn, chống Path Traversal.
-     */
     public static Path resolveSafePath(String relativePath) {
         if (relativePath == null || relativePath.trim().isEmpty() || relativePath.contains("..")) {
             return null;

@@ -19,9 +19,6 @@ import model.bo.OrderBO;
 import util.AppConstants;
 import util.JsonUtil;
 
-/**
- * Controller Sơ đồ bàn, Mở bàn Walk-in, Màn hình POS & AJAX gọi món tại bàn (FR-15..FR-18).
- */
 @WebServlet(
         name = "StaffPosServlet",
         urlPatterns = {"/staff/tables", "/staff/pos", "/staff/pos/*", "/api/staff/pos", "/api/staff/pos/*"}

@@ -2,9 +2,6 @@ package model.bean;
 
 import java.io.Serializable;
 
-/**
- * Đối tượng lưu món trong giỏ hàng tạm (HttpSession).
- */
 public class CartItem implements Serializable {
     private static final long serialVersionUID = 1L;
 

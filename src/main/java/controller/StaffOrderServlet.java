@@ -22,10 +22,6 @@ import model.bean.User;
 import model.bo.OrderBO;
 import util.AppConstants;
 
-/**
- * Controller Staff quản lý Đặt bàn trước (duyệt, xác nhận cọc, gán bàn, Check-in)
- * và xử lý Đơn hàng Online Delivery/Takeaway (FR-10, FR-11, FR-14).
- */
 @WebServlet(
         name = "StaffOrderServlet",
         urlPatterns = {"/staff/reservations", "/staff/reservations/*", "/staff/orders", "/staff/orders/*"}
@@ -129,7 +125,7 @@ public class StaffOrderServlet extends HttpServlet {
                 Order openedOrder = orderBO.checkInReservation(resId, staff.getId());
                 setFlashSuccess(request, "Check-in thành công! Đã mở bàn " + openedOrder.getTableCode()
                         + " và chuyển món đặt trước (nếu có) sang đơn " + openedOrder.getOrderCode() + ".");
-                // AGENT_RULES Mục 7.3: Sau Check-in chuyển sang /staff/pos?tableId=...
+
                 response.sendRedirect(request.getContextPath() + "/staff/pos?tableId=" + openedOrder.getTableId());
             } else if ("cancel".equals(action)) {
                 orderBO.updateReservationStatusByStaff(resId, "CANCELLED", staff.getId());

@@ -1,12 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <jsp:include page="/WEB-INF/views/common/toast.jsp" />
 
 <c:set var="canOrderCart" value="${empty sessionScope.currentUser or sessionScope.currentUser.role == 'USER'}" />
 <c:set var="imgSrc" value="${not empty dish.imageUrl ? dish.imageUrl : '/assets/images/default-dish.svg'}" />
+<c:set var="hasSize" value="${dish.categoryId != 6 or fn:contains(dish.name, 'Trà') or fn:contains(dish.name, 'Nước ép') or fn:contains(dish.name, 'Cà phê')}" />
 
 <main class="container my-4">
     <nav aria-label="breadcrumb" class="mb-3">
@@ -43,7 +45,7 @@
                     </div>
 
                     <h1 class="h2 fw-bold mb-2"><c:out value="${dish.name}" /></h1>
-                    <div class="fs-3 fw-bold text-danger mb-3">
+                    <div id="detailDishPrice" class="fs-3 fw-bold text-danger mb-3" data-base-price="${dish.price}">
                         <fmt:formatNumber value="${dish.price}" type="number" groupingUsed="true" />đ
                     </div>
 
@@ -56,16 +58,39 @@
                             <input type="hidden" name="action" value="add">
                             <input type="hidden" name="menuItemId" value="${dish.id}">
                             <div class="row g-3">
-                                <div class="col-sm-4">
-                                    <label for="detailQty" class="form-label small fw-semibold">Số lượng</label>
-                                    <input type="number" class="form-control" id="detailQty" name="quantity"
-                                           min="1" max="99" value="1" <c:if test="${!dish.available}">disabled</c:if> required>
-                                </div>
-                                <div class="col-sm-8">
-                                    <label for="detailNote" class="form-label small fw-semibold">Ghi chú chế biến</label>
-                                    <input type="text" class="form-control" id="detailNote" name="itemNote" maxlength="255"
-                                           placeholder="VD: Ít cay, không hành..." <c:if test="${!dish.available}">disabled</c:if>>
-                                </div>
+                                <c:choose>
+                                    <c:when test="${hasSize}">
+                                        <div class="col-sm-4">
+                                            <label for="detailSize" class="form-label small fw-semibold">Kích cỡ</label>
+                                            <select class="form-select" id="detailSize" name="size" <c:if test="${!dish.available}">disabled</c:if>>
+                                                <option value="MEDIUM" selected>Cỡ: Vừa</option>
+                                                <option value="LARGE">Cỡ: Lớn (+40%)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-sm-3">
+                                            <label for="detailQty" class="form-label small fw-semibold">Số lượng</label>
+                                            <input type="number" class="form-control" id="detailQty" name="quantity"
+                                                   min="1" max="99" value="1" <c:if test="${!dish.available}">disabled</c:if> required>
+                                        </div>
+                                        <div class="col-sm-5">
+                                            <label for="detailNote" class="form-label small fw-semibold">Ghi chú chế biến</label>
+                                            <input type="text" class="form-control" id="detailNote" name="itemNote" maxlength="255"
+                                                   placeholder="VD: Ít cay, không hành..." <c:if test="${!dish.available}">disabled</c:if>>
+                                        </div>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <div class="col-sm-4">
+                                            <label for="detailQty" class="form-label small fw-semibold">Số lượng</label>
+                                            <input type="number" class="form-control" id="detailQty" name="quantity"
+                                                   min="1" max="99" value="1" <c:if test="${!dish.available}">disabled</c:if> required>
+                                        </div>
+                                        <div class="col-sm-8">
+                                            <label for="detailNote" class="form-label small fw-semibold">Ghi chú chế biến</label>
+                                            <input type="text" class="form-control" id="detailNote" name="itemNote" maxlength="255"
+                                                   placeholder="VD: Ít cay, không hành..." <c:if test="${!dish.available}">disabled</c:if>>
+                                        </div>
+                                    </c:otherwise>
+                                </c:choose>
                             </div>
                             <div class="d-flex flex-wrap gap-2 mt-4">
                                 <c:choose>
@@ -97,8 +122,9 @@
             <div class="row g-4">
                 <c:forEach var="rel" items="${relatedItems}">
                     <c:set var="relImg" value="${not empty rel.imageUrl ? rel.imageUrl : '/assets/images/default-dish.svg'}" />
+                    <c:set var="relHasSize" value="${rel.categoryId != 6 or fn:contains(rel.name, 'Trà') or fn:contains(rel.name, 'Nước ép') or fn:contains(rel.name, 'Cà phê')}" />
                     <div class="col-sm-6 col-lg-3">
-                        <div class="card dish-card h-100 border-0 shadow-sm">
+                        <div class="card dish-card js-dish-card h-100 border-0 shadow-sm">
                             <a href="${pageContext.request.contextPath}/menu/detail?id=${rel.id}">
                                 <img src="${pageContext.request.contextPath}${relImg}"
                                      class="card-img-top"
@@ -112,19 +138,25 @@
                                         <c:out value="${rel.name}" />
                                     </a>
                                 </h3>
-                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
-                                    <span class="fw-bold text-danger">
-                                        <fmt:formatNumber value="${rel.price}" type="number" groupingUsed="true" />đ
-                                    </span>
-                                    <c:if test="${canOrderCart}">
+                                <div class="fw-bold text-danger mb-2 js-dish-price" data-base-price="${rel.price}">
+                                    <fmt:formatNumber value="${rel.price}" type="number" groupingUsed="true" />đ
+                                </div>
+                                <c:if test="${canOrderCart}">
+                                    <div class="d-flex align-items-center gap-1 mt-auto pt-2 border-top">
+                                        <c:if test="${relHasSize}">
+                                            <select class="form-select form-select-sm js-customer-size-select" style="width:auto;min-width:84px;" aria-label="Chọn cỡ">
+                                                <option value="MEDIUM" selected>Vừa</option>
+                                                <option value="LARGE">Lớn (+40%)</option>
+                                            </select>
+                                        </c:if>
                                         <button type="button"
-                                                class="btn btn-warning btn-sm fw-semibold js-quick-add"
+                                                class="btn btn-warning btn-sm fw-semibold flex-grow-1 js-quick-add"
                                                 data-item-id="${rel.id}"
                                                 data-item-name="<c:out value='${rel.name}' />">
-                                            <i class="bi bi-cart-plus"></i>
+                                            <i class="bi bi-cart-plus me-1"></i>Thêm
                                         </button>
-                                    </c:if>
-                                </div>
+                                    </div>
+                                </c:if>
                             </div>
                         </div>
                     </div>

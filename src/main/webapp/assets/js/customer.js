@@ -1,6 +1,3 @@
-/**
- * Client-side AJAX & interactive logic for Guest & Customer views (Person 1).
- */
 document.addEventListener('DOMContentLoaded', () => {
     const CustomerApp = {
         getCtx() {
@@ -16,6 +13,41 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const value = Number(amount) || 0;
             return value.toLocaleString('vi-VN') + 'đ';
+        },
+
+        calculateLargePrice(basePrice) {
+            const base = Number(basePrice) || 0;
+            const raw = Math.round(base * 1.4);
+            const rounded = Math.round(raw / 5000) * 5000;
+            return Math.max(base + 5000, rounded);
+        },
+
+        resolveSizePrice(basePrice, size) {
+            const base = Number(basePrice) || 0;
+            return size === 'LARGE' ? this.calculateLargePrice(base) : base;
+        },
+
+        initSizePricePreview() {
+            document.addEventListener('change', (event) => {
+                const cardSelect = event.target.closest('.js-customer-size-select');
+                if (cardSelect) {
+                    const card = cardSelect.closest('.js-dish-card');
+                    const priceEl = card ? card.querySelector('.js-dish-price') : null;
+                    if (priceEl) {
+                        const basePrice = Number(priceEl.dataset.basePrice || 0);
+                        priceEl.textContent = this.formatVnd(this.resolveSizePrice(basePrice, cardSelect.value));
+                    }
+                    return;
+                }
+
+                if (event.target && event.target.id === 'detailSize') {
+                    const detailPriceEl = document.getElementById('detailDishPrice');
+                    if (detailPriceEl) {
+                        const basePrice = Number(detailPriceEl.dataset.basePrice || 0);
+                        detailPriceEl.textContent = this.formatVnd(this.resolveSizePrice(basePrice, event.target.value));
+                    }
+                }
+            });
         },
 
         escapeHtml(str) {
@@ -92,6 +124,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!menuItemId) {
                     return;
                 }
+                const card = btn.closest('.js-dish-card');
+                const sizeSel = card ? card.querySelector('.js-customer-size-select') : null;
+                const size = sizeSel ? sizeSel.value : 'MEDIUM';
                 const originalHtml = btn.innerHTML;
                 btn.disabled = true;
                 try {
@@ -99,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         action: 'add',
                         menuItemId,
                         quantity: 1,
+                        size,
                         itemNote: ''
                     });
                     this.showToast(data.message || 'Đã thêm vào giỏ hàng.');
@@ -121,8 +157,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const idInput = document.getElementById('modalMenuItemId');
             const nameLabel = document.getElementById('modalDishName');
             const priceLabel = document.getElementById('modalDishPrice');
+            const sizeGroup = document.getElementById('modalSizeGroup');
+            const sizeSelect = document.getElementById('modalSize');
             const qtyInput = document.getElementById('modalQuantity');
             const noteInput = document.getElementById('modalItemNote');
+            let activeBasePrice = 0;
+            let activeHasSize = false;
+
+            const updateModalPrice = () => {
+                const chosenSize = (activeHasSize && sizeSelect) ? sizeSelect.value : 'MEDIUM';
+                priceLabel.textContent = this.formatVnd(this.resolveSizePrice(activeBasePrice, chosenSize));
+            };
+
+            if (sizeSelect) {
+                sizeSelect.addEventListener('change', updateModalPrice);
+            }
 
             document.addEventListener('click', (event) => {
                 const trigger = event.target.closest('.js-open-note-modal');
@@ -131,7 +180,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 idInput.value = trigger.dataset.itemId || '';
                 nameLabel.textContent = trigger.dataset.itemName || '';
-                priceLabel.textContent = this.formatVnd(trigger.dataset.itemPrice || 0);
+                activeBasePrice = Number(trigger.dataset.itemPrice || 0);
+                activeHasSize = trigger.dataset.hasSize === 'true';
+
+                const card = trigger.closest('.js-dish-card');
+                const cardSelect = card ? card.querySelector('.js-customer-size-select') : null;
+                if (sizeGroup) {
+                    sizeGroup.classList.toggle('d-none', !activeHasSize);
+                }
+                if (sizeSelect) {
+                    sizeSelect.value = (activeHasSize && cardSelect) ? cardSelect.value : 'MEDIUM';
+                }
+                updateModalPrice();
                 qtyInput.value = '1';
                 noteInput.value = '';
             });
@@ -147,6 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         action: 'add',
                         menuItemId: idInput.value,
                         quantity: qtyInput.value,
+                        size: (activeHasSize && sizeSelect) ? sizeSelect.value : 'MEDIUM',
                         itemNote: noteInput.value
                     });
                     this.showToast(data.message || 'Đã thêm vào giỏ hàng.');
@@ -183,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         action: 'add',
                         menuItemId: formData.get('menuItemId') || '',
                         quantity: formData.get('quantity') || '1',
+                        size: formData.get('size') || 'MEDIUM',
                         itemNote: formData.get('itemNote') || ''
                     });
                     this.showToast(data.message || 'Đã thêm vào giỏ hàng.');
@@ -402,11 +464,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 catalogById.set(String(row.dataset.id), {
                     id: String(row.dataset.id),
                     name: row.dataset.name || '',
-                    price: Number(row.dataset.price || 0)
+                    price: Number(row.dataset.price || 0),
+                    hasSize: row.dataset.hasSize === 'true'
                 });
             });
 
-            // Array of {id, name, price, qty, note}
             const selectedItems = [];
 
             const renderSelected = () => {
@@ -436,6 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <div class="fw-semibold">${this.escapeHtml(item.name)}</div>
                                 <div class="small text-muted">${this.formatVnd(item.price)}</div>
                                 <input type="hidden" name="preorderItemId" value="${this.escapeHtml(item.id)}">
+                                <input type="hidden" name="preorderSize" value="${this.escapeHtml(item.size)}">
                             </td>
                             <td style="width:105px;">
                                 <input type="number" name="preorderQty" class="form-control form-control-sm js-sel-qty"
@@ -464,23 +527,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             };
 
-            const addSelectedItem = (menuItemId, qty = 1, note = '') => {
+            const addSelectedItem = (menuItemId, qty = 1, note = '', size = 'MEDIUM') => {
                 const catalog = catalogById.get(String(menuItemId));
                 if (!catalog) {
                     return;
                 }
+                const effectiveSize = (catalog.hasSize && size === 'LARGE') ? 'LARGE' : 'MEDIUM';
+                const unitPrice = this.resolveSizePrice(catalog.price, effectiveSize);
+                const displayName = effectiveSize === 'LARGE' ? `${catalog.name} (Cỡ lớn)` : catalog.name;
                 const cleanNote = String(note || '').trim();
                 const cleanQty = Math.max(1, Math.min(99, Number(qty) || 1));
                 const existing = selectedItems.find(
-                    (it) => it.id === catalog.id && it.note === cleanNote
+                    (it) => it.id === catalog.id && it.size === effectiveSize && it.note === cleanNote
                 );
                 if (existing) {
                     existing.qty = Math.min(99, existing.qty + cleanQty);
                 } else {
                     selectedItems.push({
                         id: catalog.id,
-                        name: catalog.name,
-                        price: catalog.price,
+                        name: displayName,
+                        size: effectiveSize,
+                        price: unitPrice,
                         qty: cleanQty,
                         note: cleanNote
                     });
@@ -507,11 +574,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             };
 
-            // Hydrate prefilled items (fromCart=1 or validation echo)
             const prefillEls = document.querySelectorAll('.js-prefill-preorder-item');
             if (prefillEls.length > 0) {
                 prefillEls.forEach((el) => {
-                    addSelectedItem(el.dataset.id, el.dataset.qty, el.dataset.note);
+                    addSelectedItem(el.dataset.id, el.dataset.qty, el.dataset.note, el.dataset.size || 'MEDIUM');
                 });
                 if (enableCheckbox) {
                     enableCheckbox.checked = true;
@@ -529,12 +595,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 categorySelect.addEventListener('change', filterCatalog);
             }
 
+            document.addEventListener('change', (event) => {
+                const sizeSel = event.target.closest('.js-preorder-size-select');
+                if (!sizeSel) {
+                    return;
+                }
+                const row = sizeSel.closest('.preorder-menu-row');
+                const priceCell = row ? row.querySelector('.js-preorder-row-price') : null;
+                if (priceCell) {
+                    const basePrice = Number(priceCell.dataset.basePrice || 0);
+                    priceCell.textContent = this.formatVnd(this.resolveSizePrice(basePrice, sizeSel.value));
+                }
+            });
+
             document.addEventListener('click', (event) => {
                 const addBtn = event.target.closest('.js-preorder-add');
                 if (addBtn) {
                     const catalogRow = addBtn.closest('.preorder-menu-row');
                     if (catalogRow) {
-                        addSelectedItem(catalogRow.dataset.id, 1, '');
+                        const sizeSel = catalogRow.querySelector('.js-preorder-size-select');
+                        const chosenSize = sizeSel ? sizeSel.value : 'MEDIUM';
+                        addSelectedItem(catalogRow.dataset.id, 1, '', chosenSize);
                         if (enableCheckbox && !enableCheckbox.checked) {
                             enableCheckbox.checked = true;
                             togglePreorderVisibility();
@@ -589,7 +670,60 @@ document.addEventListener('DOMContentLoaded', () => {
             renderSelected();
         },
 
+        initMenuPriceFilterValidation() {
+            const form = document.getElementById('menuFilterForm');
+            const minInput = document.getElementById('minPrice');
+            const maxInput = document.getElementById('maxPrice');
+            const alertBox = document.getElementById('priceRangeAlert');
+            const alertText = document.getElementById('priceRangeAlertText');
+            if (!form || !minInput || !maxInput || !alertBox || !alertText) {
+                return;
+            }
+
+            const validateRange = () => {
+                const rawMin = minInput.value.trim();
+                const rawMax = maxInput.value.trim();
+                const hasMin = rawMin !== '';
+                const hasMax = rawMax !== '';
+                const minVal = hasMin ? Number(rawMin) : null;
+                const maxVal = hasMax ? Number(rawMax) : null;
+
+                let err = '';
+                if ((hasMin && minVal < 0) || (hasMax && maxVal < 0)) {
+                    err = 'Giá lọc không được nhỏ hơn 0đ.';
+                } else if (hasMin && hasMax && minVal > maxVal) {
+                    err = 'Khoảng giá không hợp lệ: "Giá từ" không được lớn hơn "Đến giá".';
+                }
+
+                if (err) {
+                    minInput.classList.add('is-invalid');
+                    maxInput.classList.add('is-invalid');
+                    alertText.textContent = err;
+                    alertBox.classList.remove('d-none');
+                    return false;
+                }
+
+                minInput.classList.remove('is-invalid');
+                maxInput.classList.remove('is-invalid');
+                alertText.textContent = '';
+                alertBox.classList.add('d-none');
+                return true;
+            };
+
+            minInput.addEventListener('input', validateRange);
+            maxInput.addEventListener('input', validateRange);
+            form.addEventListener('submit', (event) => {
+                if (!validateRange()) {
+                    event.preventDefault();
+                    this.showToast(alertText.textContent, true);
+                    maxInput.focus();
+                }
+            });
+        },
+
         init() {
+            this.initMenuPriceFilterValidation();
+            this.initSizePricePreview();
             this.initQuickAddButtons();
             this.initQuickNoteModal();
             this.initDishDetailForm();

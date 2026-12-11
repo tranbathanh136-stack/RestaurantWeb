@@ -85,12 +85,23 @@ public class MenuServlet extends HttpServlet {
         Integer parsedPage = parsePositiveInt(request.getParameter("page"));
         int requestedPage = (parsedPage != null) ? parsedPage : 1;
 
-        int totalItems = menuItemDAO.countSearch(keyword, categoryId, minPrice, maxPrice, onlyAvailable);
+        boolean invalidPriceRange = (minPrice != null && maxPrice != null && minPrice > maxPrice);
+        String priceRangeError = invalidPriceRange
+                ? "Khoảng giá không hợp lệ: \"Giá từ\" không được lớn hơn \"Đến giá\"."
+                : null;
+
+        if ("json".equalsIgnoreCase(request.getParameter("format")) && invalidPriceRange) {
+            JsonUtil.writeError(response, HttpServletResponse.SC_BAD_REQUEST, priceRangeError);
+            return;
+        }
+
+        int totalItems = invalidPriceRange ? 0 : menuItemDAO.countSearch(keyword, categoryId, minPrice, maxPrice, onlyAvailable);
         int totalPages = Math.max(1, (int) Math.ceil((double) totalItems / pageSize));
         int currentPage = Math.min(requestedPage, totalPages);
 
-        List<MenuItem> menuItems = menuItemDAO.search(
-                keyword, categoryId, minPrice, maxPrice, onlyAvailable, currentPage, pageSize);
+        List<MenuItem> menuItems = invalidPriceRange
+                ? java.util.Collections.emptyList()
+                : menuItemDAO.search(keyword, categoryId, minPrice, maxPrice, onlyAvailable, currentPage, pageSize);
 
         if ("json".equalsIgnoreCase(request.getParameter("format"))) {
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -113,6 +124,7 @@ public class MenuServlet extends HttpServlet {
         request.setAttribute("minPrice", minPrice);
         request.setAttribute("maxPrice", maxPrice);
         request.setAttribute("onlyAvailable", onlyAvailable);
+        request.setAttribute("priceRangeError", priceRangeError);
         request.setAttribute("currentPage", currentPage);
         request.setAttribute("pageSize", pageSize);
         request.setAttribute("totalPages", totalPages);

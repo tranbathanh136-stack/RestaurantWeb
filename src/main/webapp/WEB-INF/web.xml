@@ -7,7 +7,6 @@
 
     <display-name>RestaurantWebOrder</display-name>
 
-    <!-- 1. Filter UTF-8 chạy đầu tiên -->
     <filter>
         <filter-name>EncodingFilter</filter-name>
         <filter-class>filter.EncodingFilter</filter-class>
@@ -17,7 +16,6 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
-    <!-- 2. Filter phân quyền RBAC chạy ngay sau EncodingFilter -->
     <filter>
         <filter-name>AuthRoleFilter</filter-name>
         <filter-class>filter.AuthRoleFilter</filter-class>

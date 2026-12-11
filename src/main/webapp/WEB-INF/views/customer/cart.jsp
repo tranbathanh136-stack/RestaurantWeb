@@ -30,7 +30,6 @@
         </div>
     </c:if>
 
-    <!-- Empty state -->
     <div id="cart-empty-wrapper" class="card border-0 shadow-sm text-center py-5 <c:if test='${not empty cartItems}'>d-none</c:if>">
         <div class="card-body">
             <i class="bi bi-cart-x fs-1 text-muted d-block mb-3"></i>
@@ -42,7 +41,6 @@
         </div>
     </div>
 
-    <!-- Cart Content -->
     <div id="cart-content-wrapper" class="row g-4 <c:if test='${empty cartItems}'>d-none</c:if>">
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm">

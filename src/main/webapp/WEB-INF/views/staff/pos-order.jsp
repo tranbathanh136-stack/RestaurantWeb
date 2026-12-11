@@ -68,23 +68,18 @@
                                             <fmt:formatNumber value="${m.price}" type="number" />đ
                                         </div>
                                         <c:set var="hasSize" value="${m.categoryId != 6 or fn:contains(m.name, 'Trà') or fn:contains(m.name, 'Nước ép') or fn:contains(m.name, 'Cà phê')}" />
-                                        <c:choose>
-                                            <c:when test="${hasSize}">
-                                                <select class="form-select form-select-sm mb-2 pos-size-select" aria-label="Chọn cỡ phần">
-                                                    <option value="MEDIUM" selected>Cỡ: Vừa</option>
-                                                    <option value="LARGE">Cỡ: Lớn (+40%)</option>
+                                        <div class="d-flex align-items-center gap-1 mt-auto">
+                                            <c:if test="${hasSize}">
+                                                <select class="form-select form-select-sm pos-size-select" style="width:auto;min-width:74px;" aria-label="Chọn cỡ phần">
+                                                    <option value="MEDIUM" selected>Vừa</option>
+                                                    <option value="LARGE">Lớn</option>
                                                 </select>
-                                            </c:when>
-                                            <c:otherwise>
-                                                <div class="small text-muted mb-2">
-                                                    <i class="bi bi-check2-circle me-1"></i>Quy cách chuẩn
-                                                </div>
-                                            </c:otherwise>
-                                        </c:choose>
-                                        <button type="button" class="btn btn-warning btn-sm mt-auto w-100 pos-add-btn"
-                                                data-menu-id="${m.id}">
-                                            <i class="bi bi-plus-lg"></i> Thêm
-                                        </button>
+                                            </c:if>
+                                            <button type="button" class="btn btn-warning btn-sm flex-grow-1 text-nowrap pos-add-btn"
+                                                    data-menu-id="${m.id}">
+                                                <i class="bi bi-plus-lg"></i> Thêm
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
