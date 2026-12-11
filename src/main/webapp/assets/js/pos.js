@@ -80,11 +80,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     + '</div>';
 
             const statusHtml = cancelled
-                ? '<span class="badge bg-secondary">CANCELLED</span>'
+                ? '<span class="badge bg-secondary">Đã hủy</span>'
                 : '<select class="form-select form-select-sm pos-status-select" data-item-id="' + it.id + '">'
-                    + '<option value="PENDING"' + (it.itemStatus === 'PENDING' ? ' selected' : '') + '>PENDING</option>'
-                    + '<option value="PREPARING"' + (it.itemStatus === 'PREPARING' ? ' selected' : '') + '>PREPARING</option>'
-                    + '<option value="SERVED"' + (it.itemStatus === 'SERVED' ? ' selected' : '') + '>SERVED</option>'
+                    + '<option value="PENDING"' + (it.itemStatus === 'PENDING' ? ' selected' : '') + '>Chờ chế biến</option>'
+                    + '<option value="PREPARING"' + (it.itemStatus === 'PREPARING' ? ' selected' : '') + '>Đang làm</option>'
+                    + '<option value="SERVED"' + (it.itemStatus === 'SERVED' ? ' selected' : '') + '>Đã lên món</option>'
                     + '</select>';
 
             const cancelBtnHtml = cancelled

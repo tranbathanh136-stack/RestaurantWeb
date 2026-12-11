@@ -122,13 +122,14 @@ public class TableDAO {
         StringBuilder sql = new StringBuilder(
                 "SELECT t.* FROM restaurant_tables t "
                         + "WHERE t.is_active = 1 AND t.status <> 'MAINTENANCE' AND t.capacity >= ? "
+                        + "AND NOT (t.status = 'OCCUPIED' AND ? = CURDATE() AND ABS(TIME_TO_SEC(?) - TIME_TO_SEC(CURTIME())) < 7200) "
                         + "AND NOT EXISTS ( "
                         + "  SELECT 1 FROM reservations r "
                         + "  WHERE r.table_id = t.id "
                         + "    AND r.reservation_date = ? "
                         + "    AND r.status IN ('CONFIRMED', 'CHECKED_IN') "
-                        + "    AND r.reservation_time < ADDTIME(?, SEC_TO_TIME(? * 60)) "
-                        + "    AND ? < ADDTIME(r.reservation_time, SEC_TO_TIME(r.duration_minutes * 60)) ");
+                        + "    AND TIME_TO_SEC(r.reservation_time) < (TIME_TO_SEC(?) + (? * 60)) "
+                        + "    AND TIME_TO_SEC(?) < (TIME_TO_SEC(r.reservation_time) + (r.duration_minutes * 60)) ");
         if (excludeReservationId != null) {
             sql.append("    AND r.id <> ? ");
         }
@@ -138,6 +139,8 @@ public class TableDAO {
         try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             int idx = 1;
             ps.setInt(idx++, guestCount);
+            ps.setDate(idx++, date);
+            ps.setTime(idx++, startTime);
             ps.setDate(idx++, date);
             ps.setTime(idx++, startTime);
             ps.setInt(idx++, durationMinutes);

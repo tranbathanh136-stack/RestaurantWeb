@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<c:set var="pageTitle" value="Sơ đồ Bàn - Staff POS" scope="request" />
+<c:set var="pageTitle" value="Sơ đồ Bàn - Nhân viên POS" scope="request" />
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <jsp:include page="/WEB-INF/views/common/toast.jsp" />
@@ -31,16 +31,16 @@
             </select>
             <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
                 <option value="">Tất cả trạng thái</option>
-                <option value="AVAILABLE" ${statusFilter == 'AVAILABLE' ? 'selected' : ''}>Trống (AVAILABLE)</option>
-                <option value="OCCUPIED" ${statusFilter == 'OCCUPIED' ? 'selected' : ''}>Có khách (OCCUPIED)</option>
-                <option value="RESERVED" ${statusFilter == 'RESERVED' ? 'selected' : ''}>Đã giữ (RESERVED)</option>
-                <option value="MAINTENANCE" ${statusFilter == 'MAINTENANCE' ? 'selected' : ''}>Bảo trì (MAINTENANCE)</option>
+                <option value="AVAILABLE" ${statusFilter == 'AVAILABLE' ? 'selected' : ''}>Bàn trống</option>
+                <option value="OCCUPIED" ${statusFilter == 'OCCUPIED' ? 'selected' : ''}>Đang có khách</option>
+                <option value="RESERVED" ${statusFilter == 'RESERVED' ? 'selected' : ''}>Đã đặt trước</option>
+                <option value="MAINTENANCE" ${statusFilter == 'MAINTENANCE' ? 'selected' : ''}>Đang bảo trì</option>
             </select>
             <div class="ms-auto d-flex flex-wrap gap-2 small">
-                <span class="badge bg-success">Trống</span>
-                <span class="badge bg-danger">Có khách</span>
-                <span class="badge bg-warning text-dark">Sắp đón khách</span>
-                <span class="badge bg-secondary">Bảo trì</span>
+                <span class="badge bg-success">Bàn trống</span>
+                <span class="badge bg-danger">Đang có khách</span>
+                <span class="badge bg-warning text-dark">Đã đặt trước</span>
+                <span class="badge bg-secondary">Đang bảo trì</span>
             </div>
         </div>
     </form>
@@ -49,7 +49,8 @@
         <c:forEach var="t" items="${tables}">
             <c:set var="openOrder" value="${openOrdersMap[t.id]}" />
             <c:set var="upcomingRes" value="${upcomingReservationsMap[t.id]}" />
-            <c:set var="cardBorder" value="${t.status == 'OCCUPIED' ? 'border-danger' : (t.status == 'MAINTENANCE' ? 'border-secondary' : (t.status == 'RESERVED' or not empty upcomingRes ? 'border-warning' : 'border-success'))}" />
+            <c:set var="schedules" value="${tableSchedulesMap[t.id]}" />
+            <c:set var="cardBorder" value="${t.status == 'OCCUPIED' ? 'border-danger' : (t.status == 'MAINTENANCE' ? 'border-secondary' : (t.status == 'RESERVED' or not empty upcomingRes or not empty schedules ? 'border-warning' : 'border-success'))}" />
             <c:set var="badgeClass" value="${t.status == 'OCCUPIED' ? 'bg-danger' : (t.status == 'MAINTENANCE' ? 'bg-secondary' : (t.status == 'RESERVED' ? 'bg-warning text-dark' : 'bg-success'))}" />
 
             <div class="col-6 col-md-4 col-lg-3">
@@ -60,12 +61,21 @@
                                 <h5 class="fw-bold mb-0"><c:out value="${t.tableCode}" /></h5>
                                 <div class="small text-muted"><c:out value="${t.area}" /> • <c:out value="${t.capacity}" /> chỗ</div>
                             </div>
-                            <span class="badge ${badgeClass}"><c:out value="${t.status}" /></span>
+                            <span class="badge ${badgeClass}">
+                                <c:choose>
+                                    <c:when test="${t.status == 'AVAILABLE'}">Bàn trống</c:when>
+                                    <c:when test="${t.status == 'OCCUPIED'}">Đang có khách</c:when>
+                                    <c:when test="${t.status == 'RESERVED'}">Đã đặt trước</c:when>
+                                    <c:when test="${t.status == 'MAINTENANCE'}">Đang bảo trì</c:when>
+                                    <c:otherwise><c:out value="${t.status}" /></c:otherwise>
+                                </c:choose>
+                            </span>
                         </div>
 
                         <c:if test="${not empty openOrder}">
                             <div class="small bg-danger-subtle rounded p-2 mb-2">
                                 <div class="fw-semibold"><c:out value="${openOrder.orderCode}" /></div>
+                                <div class="text-muted"><i class="bi bi-clock me-1"></i>Mở lúc: <fmt:formatDate value="${openOrder.createdAt}" pattern="HH:mm dd/MM" /></div>
                                 <div>Tạm tính: <strong class="text-danger"><fmt:formatNumber value="${openOrder.subtotal}" type="number" />đ</strong></div>
                                 <c:if test="${openOrder.depositDeducted > 0}">
                                     <div class="text-success">Đã cọc: <fmt:formatNumber value="${openOrder.depositDeducted}" type="number" />đ</div>
@@ -73,11 +83,18 @@
                             </div>
                         </c:if>
 
-                        <c:if test="${not empty upcomingRes}">
+                        <c:if test="${not empty schedules}">
                             <div class="small bg-warning-subtle rounded p-2 mb-2">
-                                <i class="bi bi-clock-history me-1"></i>
-                                Đặt lúc <strong><fmt:formatDate value="${upcomingRes.reservationTime}" pattern="HH:mm" /></strong>
-                                (<c:out value="${upcomingRes.customerName}" /> - <c:out value="${upcomingRes.guestCount}" /> khách)
+                                <div class="fw-semibold mb-1"><i class="bi bi-calendar-event me-1"></i>Lịch đặt trước:</div>
+                                <c:forEach var="sr" items="${schedules}" varStatus="st">
+                                    <c:if test="${st.index < 2}">
+                                        <div class="mb-1">
+                                            <strong><fmt:formatDate value="${sr.reservationDate}" pattern="dd/MM" /></strong>
+                                            <fmt:formatDate value="${sr.reservationTime}" pattern="HH:mm" />–<c:out value="${scheduleEndTimeMap[sr.id]}" />
+                                            (<c:out value="${sr.customerName}" /> • ${sr.guestCount} khách)
+                                        </div>
+                                    </c:if>
+                                </c:forEach>
                             </div>
                         </c:if>
 
@@ -94,7 +111,7 @@
                                         <input type="hidden" name="action" value="open">
                                         <input type="hidden" name="tableId" value="${t.id}">
                                         <button type="submit" class="btn btn-success btn-sm w-100">
-                                            <i class="bi bi-plus-circle me-1"></i>Mở bàn & Order
+                                            <i class="bi bi-plus-circle me-1"></i>Mở bàn & Gọi món
                                         </button>
                                     </form>
                                 </c:when>

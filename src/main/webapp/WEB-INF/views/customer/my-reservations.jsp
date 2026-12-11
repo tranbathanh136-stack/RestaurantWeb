@@ -66,6 +66,7 @@
                 <c:forEach var="r" items="${reservations}">
                     <c:set var="items" value="${itemsMap[r.id]}" />
                     <c:set var="latestPay" value="${latestPaymentMap[r.id]}" />
+                    <c:set var="endTimeStr" value="${endTimeMap[r.id]}" />
                     <div class="card shadow-sm <c:choose><c:when test='${r.id == highlightId}'>border-warning border-2</c:when><c:otherwise>border-0</c:otherwise></c:choose>">
                         <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -73,10 +74,10 @@
                                 <c:choose>
                                     <c:when test="${r.status == 'PENDING'}"><span class="badge bg-warning text-dark">Chờ duyệt</span></c:when>
                                     <c:when test="${r.status == 'CONFIRMED'}"><span class="badge bg-primary">Đã duyệt &amp; Gán bàn</span></c:when>
-                                    <c:when test="${r.status == 'CHECKED_IN'}"><span class="badge bg-info text-dark">Đã Check-in</span></c:when>
+                                    <c:when test="${r.status == 'CHECKED_IN'}"><span class="badge bg-info text-dark">Đã nhận bàn</span></c:when>
                                     <c:when test="${r.status == 'COMPLETED'}"><span class="badge bg-success">Hoàn tất</span></c:when>
                                     <c:when test="${r.status == 'CANCELLED'}"><span class="badge bg-secondary">Đã hủy</span></c:when>
-                                    <c:when test="${r.status == 'NO_SHOW'}"><span class="badge bg-dark">Không đến</span></c:when>
+                                    <c:when test="${r.status == 'NO_SHOW'}"><span class="badge bg-dark">Khách không đến</span></c:when>
                                 </c:choose>
                                 <c:if test="${r.hasPreorder}">
                                     <c:choose>
@@ -102,10 +103,13 @@
                         <div class="card-body">
                             <div class="row g-3 mb-3 small">
                                 <div class="col-sm-6 col-md-3">
-                                    <div class="text-muted">Thời gian đến</div>
+                                    <div class="text-muted">Khung giờ hẹn đến</div>
                                     <div class="fw-semibold">
                                         <fmt:formatDate value="${r.reservationDate}" pattern="dd/MM/yyyy" />
-                                        lúc <fmt:formatDate value="${r.reservationTime}" pattern="HH:mm" />
+                                        | <fmt:formatDate value="${r.reservationTime}" pattern="HH:mm" /><c:if test="${not empty endTimeStr}">–<c:out value="${endTimeStr}" /></c:if>
+                                    </div>
+                                    <div class="text-muted" style="font-size:0.78rem;">
+                                        Đặt lúc: <fmt:formatDate value="${r.createdAt}" pattern="dd/MM/yyyy HH:mm" />
                                     </div>
                                 </div>
                                 <div class="col-sm-6 col-md-3">
@@ -114,6 +118,11 @@
                                         ${r.guestCount} khách —
                                         <c:out value="${not empty r.areaPreference ? r.areaPreference : 'Bất kỳ'}" />
                                     </div>
+                                    <c:if test="${not empty r.updatedAt}">
+                                        <div class="text-muted" style="font-size:0.78rem;">
+                                            Cập nhật: <fmt:formatDate value="${r.updatedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                        </div>
+                                    </c:if>
                                 </div>
                                 <div class="col-sm-6 col-md-3">
                                     <div class="text-muted">Bàn được gán</div>
@@ -136,8 +145,10 @@
                                 </div>
                                 <c:if test="${not empty r.note}">
                                     <div class="col-12">
-                                        <span class="text-muted">Ghi chú:</span>
-                                        <c:out value="${r.note}" />
+                                        <div class="alert alert-light border py-2 px-3 mb-0" style="white-space: pre-line;">
+                                            <strong><i class="bi bi-chat-left-text me-1 text-primary"></i>Ghi chú &amp; Phản hồi từ nhà hàng:</strong><br>
+                                            <c:out value="${r.note}" />
+                                        </div>
                                     </div>
                                 </c:if>
                             </div>

@@ -274,6 +274,11 @@ public class OrderBO {
     }
 
     public void approveAndAssignTable(int reservationId, int tableId, int staffId) throws SQLException {
+        approveAndAssignTable(reservationId, tableId, staffId, null);
+    }
+
+    public void approveAndAssignTable(int reservationId, int tableId, int staffId, String staffResponse)
+            throws SQLException {
         Connection conn = null;
         try {
             conn = DBContext.getConnection();
@@ -284,7 +289,7 @@ public class OrderBO {
                 throw new IllegalArgumentException("Không tìm thấy phiếu đặt bàn.");
             }
             if (!"PENDING".equals(res.getStatus())) {
-                throw new IllegalArgumentException("Chỉ có thể duyệt phiếu đặt bàn ở trạng thái PENDING.");
+                throw new IllegalArgumentException("Chỉ có thể duyệt phiếu đặt bàn đang ở trạng thái Chờ duyệt.");
             }
             if (res.isHasPreorder() && !"PAID".equals(res.getDepositStatus())) {
                 throw new IllegalArgumentException("Cần xác nhận đã nhận tiền cọc 30% trước khi duyệt & gán bàn.");
@@ -296,7 +301,18 @@ public class OrderBO {
             }
             if (table.getCapacity() < res.getGuestCount()) {
                 throw new IllegalArgumentException("Sức chứa bàn (" + table.getCapacity()
-                        + ") nhỏ hơn số lượng khách (" + res.getGuestCount() + ").");
+                        + " chỗ) nhỏ hơn số lượng khách (" + res.getGuestCount() + " khách).");
+            }
+
+            boolean isToday = res.getReservationDate() != null
+                    && res.getReservationDate().toLocalDate().equals(LocalDate.now());
+            if (isToday && "OCCUPIED".equals(table.getStatus()) && res.getReservationTime() != null) {
+                long diffSec = Math.abs(res.getReservationTime().toLocalTime().toSecondOfDay()
+                        - java.time.LocalTime.now().toSecondOfDay());
+                if (diffSec < 7200) {
+                    throw new IllegalArgumentException("Bàn " + table.getTableCode()
+                            + " hiện đang có khách ngồi trong khung giờ này. Vui lòng chọn bàn khác.");
+                }
             }
 
             boolean conflict = orderDAO.isTableConflictForReservation(
@@ -304,10 +320,18 @@ public class OrderBO {
                     res.getDurationMinutes(), res.getId());
             if (conflict) {
                 throw new IllegalArgumentException("Bàn " + table.getTableCode()
-                        + " đã có lịch đặt trùng khung giờ " + res.getDurationMinutes() + " phút.");
+                        + " đã có khách khác đặt trùng khung giờ " + res.getDurationMinutes() + " phút.");
             }
 
             orderDAO.approveAndAssignTable(conn, reservationId, tableId, staffId);
+            if (isToday && "AVAILABLE".equals(table.getStatus())) {
+                tableDAO.updateStatus(conn, tableId, "RESERVED");
+            }
+            String cleanResp = trimToNull(staffResponse);
+            if (cleanResp != null) {
+                orderDAO.updateReservationNote(conn, reservationId,
+                        appendFeedbackText(res.getNote(), cleanResp), staffId);
+            }
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             DBContext.rollbackQuietly(conn);
@@ -318,6 +342,11 @@ public class OrderBO {
     }
 
     public void updateReservationStatusByStaff(int reservationId, String newStatus, int staffId) throws SQLException {
+        updateReservationStatusByStaff(reservationId, newStatus, staffId, null);
+    }
+
+    public void updateReservationStatusByStaff(int reservationId, String newStatus, int staffId, String staffResponse)
+            throws SQLException {
         if (!"CANCELLED".equals(newStatus) && !"NO_SHOW".equals(newStatus)) {
             throw new IllegalArgumentException("Trạng thái cập nhật không hợp lệ.");
         }
@@ -330,9 +359,21 @@ public class OrderBO {
                 throw new IllegalArgumentException("Không tìm thấy phiếu đặt bàn.");
             }
             if ("CHECKED_IN".equals(res.getStatus()) || "COMPLETED".equals(res.getStatus())) {
-                throw new IllegalArgumentException("Không thể hủy hoặc đánh dấu No-Show phiếu đã Check-in / Hoàn tất.");
+                throw new IllegalArgumentException("Không thể hủy hoặc đánh dấu không đến với phiếu đã nhận bàn / hoàn tất.");
             }
             orderDAO.updateReservationStatus(conn, reservationId, newStatus, staffId);
+            if (res.getTableId() != null) {
+                RestaurantTable assignedTable = tableDAO.findById(conn, res.getTableId());
+                if (assignedTable != null && "RESERVED".equals(assignedTable.getStatus())
+                        && !orderDAO.hasOtherConfirmedReservationToday(conn, res.getTableId(), reservationId)) {
+                    tableDAO.updateStatus(conn, res.getTableId(), "AVAILABLE");
+                }
+            }
+            String cleanResp = trimToNull(staffResponse);
+            if (cleanResp != null) {
+                orderDAO.updateReservationNote(conn, reservationId,
+                        appendFeedbackText(res.getNote(), cleanResp), staffId);
+            }
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             DBContext.rollbackQuietly(conn);
@@ -340,6 +381,63 @@ public class OrderBO {
         } finally {
             DBContext.closeQuietly(conn);
         }
+    }
+
+    public void addReservationFeedback(int reservationId, String feedback, int staffId) throws SQLException {
+        String cleanFeedback = trimToNull(feedback);
+        if (cleanFeedback == null) {
+            throw new IllegalArgumentException("Vui lòng nhập nội dung phản hồi gửi tới khách hàng.");
+        }
+        Connection conn = null;
+        try {
+            conn = DBContext.getConnection();
+            conn.setAutoCommit(false);
+            Reservation res = orderDAO.findReservationById(conn, reservationId);
+            if (res == null) {
+                throw new IllegalArgumentException("Không tìm thấy phiếu đặt bàn.");
+            }
+            orderDAO.updateReservationNote(conn, reservationId,
+                    appendFeedbackText(res.getNote(), cleanFeedback), staffId);
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            DBContext.rollbackQuietly(conn);
+            throw e;
+        } finally {
+            DBContext.closeQuietly(conn);
+        }
+    }
+
+    public void addOrderFeedback(int orderId, String feedback, int staffId) throws SQLException {
+        String cleanFeedback = trimToNull(feedback);
+        if (cleanFeedback == null) {
+            throw new IllegalArgumentException("Vui lòng nhập nội dung phản hồi gửi tới khách hàng.");
+        }
+        Connection conn = null;
+        try {
+            conn = DBContext.getConnection();
+            conn.setAutoCommit(false);
+            Order order = orderDAO.findById(conn, orderId);
+            if (order == null) {
+                throw new IllegalArgumentException("Không tìm thấy đơn hàng.");
+            }
+            orderDAO.updateOrderNote(conn, orderId,
+                    appendFeedbackText(order.getOrderNote(), cleanFeedback), staffId);
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            DBContext.rollbackQuietly(conn);
+            throw e;
+        } finally {
+            DBContext.closeQuietly(conn);
+        }
+    }
+
+    private String appendFeedbackText(String existingNote, String feedback) {
+        String ts = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
+        String entry = "[Phản hồi nhà hàng " + ts + "]: " + feedback;
+        if (existingNote == null || existingNote.trim().isEmpty()) {
+            return entry;
+        }
+        return existingNote.trim() + "\n" + entry;
     }
 
     public Order checkInReservation(int reservationId, int staffId) throws SQLException {
@@ -868,13 +966,38 @@ public class OrderBO {
         if (res == null) {
             return new ArrayList<>();
         }
-        return tableDAO.findAvailableForReservation(
+        List<RestaurantTable> available = tableDAO.findAvailableForReservation(
                 res.getReservationDate(), res.getReservationTime(),
                 res.getDurationMinutes(), res.getGuestCount(), res.getId());
+        String pref = trimToNull(res.getAreaPreference());
+        if (pref != null && !"Bất kỳ".equalsIgnoreCase(pref)) {
+            available.sort((a, b) -> {
+                boolean aMatch = pref.equalsIgnoreCase(a.getArea());
+                boolean bMatch = pref.equalsIgnoreCase(b.getArea());
+                if (aMatch != bMatch) {
+                    return aMatch ? -1 : 1;
+                }
+                int capCmp = Integer.compare(a.getCapacity(), b.getCapacity());
+                return capCmp != 0 ? capCmp : a.getTableCode().compareTo(b.getTableCode());
+            });
+        }
+        return available;
     }
 
     public Map<Integer, Reservation> getUpcomingConfirmedReservationsMap() throws SQLException {
         return orderDAO.findUpcomingConfirmedReservationsWithin2Hours();
+    }
+
+    public Map<Integer, List<Reservation>> getActiveReservationsByTableMap() throws SQLException {
+        return orderDAO.findActiveReservationsByTableMap();
+    }
+
+    public static String formatEndTime(java.sql.Time startTime, int durationMinutes) {
+        if (startTime == null) {
+            return "";
+        }
+        int safeDuration = durationMinutes > 0 ? durationMinutes : AppConstants.DEFAULT_RESERVATION_DURATION_MINUTES;
+        return startTime.toLocalTime().plusMinutes(safeDuration).format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     public List<MenuItem> getAvailableMenuItemsForPos() throws SQLException {

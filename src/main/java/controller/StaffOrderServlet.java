@@ -72,8 +72,10 @@ public class StaffOrderServlet extends HttpServlet {
         Map<Integer, List<ReservationItem>> itemsMap = new LinkedHashMap<>();
         Map<Integer, List<Payment>> paymentsMap = new LinkedHashMap<>();
         Map<Integer, List<RestaurantTable>> availableTablesMap = new LinkedHashMap<>();
+        Map<Integer, String> endTimeMap = new LinkedHashMap<>();
 
         for (Reservation r : reservations) {
+            endTimeMap.put(r.getId(), OrderBO.formatEndTime(r.getReservationTime(), r.getDurationMinutes()));
             if (r.isHasPreorder()) {
                 itemsMap.put(r.getId(), orderBO.getReservationItems(r.getId()));
                 paymentsMap.put(r.getId(), orderBO.getReservationPayments(r.getId()));
@@ -87,6 +89,7 @@ public class StaffOrderServlet extends HttpServlet {
         request.setAttribute("itemsMap", itemsMap);
         request.setAttribute("paymentsMap", paymentsMap);
         request.setAttribute("availableTablesMap", availableTablesMap);
+        request.setAttribute("endTimeMap", endTimeMap);
         request.setAttribute("keyword", keyword);
         request.setAttribute("statusFilter", status);
         request.setAttribute("dateFilter", request.getParameter("date"));
@@ -114,26 +117,33 @@ public class StaffOrderServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/staff/reservations");
             } else if ("approve".equals(action)) {
                 Integer tableId = parseIntOrNull(request.getParameter("tableId"));
+                String staffResponse = trimParam(request, "staffResponse");
                 if (tableId == null) {
                     setFlashError(request, "Vui lòng chọn bàn trống phù hợp để gán.");
                 } else {
-                    orderBO.approveAndAssignTable(resId, tableId, staff.getId());
+                    orderBO.approveAndAssignTable(resId, tableId, staff.getId(), staffResponse);
                     setFlashSuccess(request, "Đã duyệt phiếu đặt bàn và gán bàn thành công.");
                 }
                 response.sendRedirect(request.getContextPath() + "/staff/reservations");
             } else if ("checkin".equals(action)) {
                 Order openedOrder = orderBO.checkInReservation(resId, staff.getId());
-                setFlashSuccess(request, "Check-in thành công! Đã mở bàn " + openedOrder.getTableCode()
+                setFlashSuccess(request, "Nhận bàn thành công! Đã mở bàn " + openedOrder.getTableCode()
                         + " và chuyển món đặt trước (nếu có) sang đơn " + openedOrder.getOrderCode() + ".");
-
                 response.sendRedirect(request.getContextPath() + "/staff/pos?tableId=" + openedOrder.getTableId());
             } else if ("cancel".equals(action)) {
-                orderBO.updateReservationStatusByStaff(resId, "CANCELLED", staff.getId());
-                setFlashSuccess(request, "Đã hủy phiếu đặt bàn.");
+                String staffResponse = trimParam(request, "staffResponse");
+                orderBO.updateReservationStatusByStaff(resId, "CANCELLED", staff.getId(), staffResponse);
+                setFlashSuccess(request, "Đã hủy phiếu đặt bàn và cập nhật phản hồi cho khách.");
                 response.sendRedirect(request.getContextPath() + "/staff/reservations");
             } else if ("no-show".equals(action)) {
-                orderBO.updateReservationStatusByStaff(resId, "NO_SHOW", staff.getId());
-                setFlashSuccess(request, "Đã đánh dấu khách không đến (NO_SHOW).");
+                String staffResponse = trimParam(request, "staffResponse");
+                orderBO.updateReservationStatusByStaff(resId, "NO_SHOW", staff.getId(), staffResponse);
+                setFlashSuccess(request, "Đã đánh dấu khách không đến.");
+                response.sendRedirect(request.getContextPath() + "/staff/reservations");
+            } else if ("reply".equals(action)) {
+                String staffResponse = trimParam(request, "staffResponse");
+                orderBO.addReservationFeedback(resId, staffResponse, staff.getId());
+                setFlashSuccess(request, "Đã gửi phản hồi tới khách hàng.");
                 response.sendRedirect(request.getContextPath() + "/staff/reservations");
             } else {
                 setFlashError(request, "Thao tác đặt bàn không hợp lệ.");
@@ -198,7 +208,15 @@ public class StaffOrderServlet extends HttpServlet {
             } else if ("update-status".equals(action)) {
                 String nextStatus = trimParam(request, "nextStatus");
                 orderBO.updateOnlineOrderStatus(orderId, nextStatus, staff.getId());
-                setFlashSuccess(request, "Đã cập nhật trạng thái đơn sang " + nextStatus + ".");
+                String staffResponse = trimParam(request, "staffResponse");
+                if (staffResponse != null && !staffResponse.isEmpty()) {
+                    orderBO.addOrderFeedback(orderId, staffResponse, staff.getId());
+                }
+                setFlashSuccess(request, "Đã cập nhật trạng thái đơn hàng thành công.");
+            } else if ("reply".equals(action)) {
+                String staffResponse = trimParam(request, "staffResponse");
+                orderBO.addOrderFeedback(orderId, staffResponse, staff.getId());
+                setFlashSuccess(request, "Đã gửi phản hồi cho khách hàng.");
             } else {
                 setFlashError(request, "Thao tác đơn hàng không hợp lệ.");
             }

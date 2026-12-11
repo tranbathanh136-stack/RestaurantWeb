@@ -16,6 +16,12 @@
                 POS Bàn <c:out value="${table.tableCode}" /> (<c:out value="${table.area}" />)
                 — <span class="text-primary"><c:out value="${order.orderCode}" /></span>
             </h2>
+            <div class="small text-muted">
+                <i class="bi bi-clock me-1"></i>Mở bàn &amp; gọi món lúc: <strong><fmt:formatDate value="${order.createdAt}" pattern="dd/MM/yyyy HH:mm" /></strong>
+                <c:if test="${not empty order.updatedAt}">
+                    | Cập nhật gần nhất: <fmt:formatDate value="${order.updatedAt}" pattern="HH:mm" />
+                </c:if>
+            </div>
         </div>
         <div class="d-flex gap-2">
             <a href="${pageContext.request.contextPath}/invoice?orderId=${order.id}" target="_blank"
@@ -140,13 +146,13 @@
                                             <td>
                                                 <c:choose>
                                                     <c:when test="${it.itemStatus == 'CANCELLED'}">
-                                                        <span class="badge bg-secondary">CANCELLED</span>
+                                                        <span class="badge bg-secondary">Đã hủy</span>
                                                     </c:when>
                                                     <c:otherwise>
                                                         <select class="form-select form-select-sm pos-status-select" data-item-id="${it.id}">
-                                                            <option value="PENDING" ${it.itemStatus == 'PENDING' ? 'selected' : ''}>PENDING</option>
-                                                            <option value="PREPARING" ${it.itemStatus == 'PREPARING' ? 'selected' : ''}>PREPARING</option>
-                                                            <option value="SERVED" ${it.itemStatus == 'SERVED' ? 'selected' : ''}>SERVED</option>
+                                                            <option value="PENDING" ${it.itemStatus == 'PENDING' ? 'selected' : ''}>Chờ chế biến</option>
+                                                            <option value="PREPARING" ${it.itemStatus == 'PREPARING' ? 'selected' : ''}>Đang làm</option>
+                                                            <option value="SERVED" ${it.itemStatus == 'SERVED' ? 'selected' : ''}>Đã lên món</option>
                                                         </select>
                                                     </c:otherwise>
                                                 </c:choose>
@@ -193,8 +199,8 @@
                         <div class="row g-2 align-items-center mb-3">
                             <div class="col-sm-6">
                                 <select name="paymentMethod" id="posPayMethod" class="form-select form-select-sm">
-                                    <option value="CASH">Tiền mặt (CASH)</option>
-                                    <option value="BANK_TRANSFER">Chuyển khoản QR (BANK_TRANSFER)</option>
+                                    <option value="CASH">Tiền mặt tại quầy</option>
+                                    <option value="BANK_TRANSFER">Chuyển khoản QR</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">

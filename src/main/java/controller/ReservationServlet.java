@@ -119,8 +119,10 @@ public class ReservationServlet extends HttpServlet {
         List<Reservation> reservations = reservationBO.getReservationsByUser(currentUser.getId(), selectedStatus);
         Map<Integer, List<ReservationItem>> itemsMap = new LinkedHashMap<>();
         Map<Integer, Payment> latestPaymentMap = new LinkedHashMap<>();
+        Map<Integer, String> endTimeMap = new LinkedHashMap<>();
 
         for (Reservation r : reservations) {
+            endTimeMap.put(r.getId(), model.bo.OrderBO.formatEndTime(r.getReservationTime(), r.getDurationMinutes()));
             itemsMap.put(r.getId(), reservationBO.getReservationItems(r.getId()));
             if (r.isHasPreorder()) {
                 latestPaymentMap.put(r.getId(), reservationBO.getLatestDepositPayment(r.getId()));
@@ -133,6 +135,7 @@ public class ReservationServlet extends HttpServlet {
         request.setAttribute("reservations", reservations);
         request.setAttribute("itemsMap", itemsMap);
         request.setAttribute("latestPaymentMap", latestPaymentMap);
+        request.setAttribute("endTimeMap", endTimeMap);
         request.setAttribute("depositSettings", depositSettings);
         request.setAttribute("depositRate", depositRate);
         request.setAttribute("selectedStatus", selectedStatus);

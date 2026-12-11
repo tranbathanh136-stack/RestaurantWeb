@@ -185,11 +185,21 @@ public class AdminServlet extends HttpServlet {
 
         List<String> areas = adminBO.getAllTableAreas();
         List<RestaurantTable> tables = adminBO.searchTables(area, status);
+        model.bo.OrderBO orderBO = new model.bo.OrderBO();
+        Map<Integer, List<model.bean.Reservation>> tableSchedulesMap = orderBO.getActiveReservationsByTableMap();
+        Map<Integer, String> scheduleEndTimeMap = new java.util.LinkedHashMap<>();
+        for (List<model.bean.Reservation> resList : tableSchedulesMap.values()) {
+            for (model.bean.Reservation r : resList) {
+                scheduleEndTimeMap.put(r.getId(), model.bo.OrderBO.formatEndTime(r.getReservationTime(), r.getDurationMinutes()));
+            }
+        }
 
         request.setAttribute("areaFilter", area);
         request.setAttribute("statusFilter", status);
         request.setAttribute("areas", areas);
         request.setAttribute("tables", tables);
+        request.setAttribute("tableSchedulesMap", tableSchedulesMap);
+        request.setAttribute("scheduleEndTimeMap", scheduleEndTimeMap);
         request.setAttribute("activeAdminMenu", "tables");
         request.getRequestDispatcher("/WEB-INF/views/admin/tables.jsp").forward(request, response);
     }

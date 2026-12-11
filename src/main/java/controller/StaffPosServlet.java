@@ -65,12 +65,21 @@ public class StaffPosServlet extends HttpServlet {
         String statusFilter = trimParam(request, "status");
 
         List<RestaurantTable> tables = orderBO.getTables(areaFilter, statusFilter);
+        Map<Integer, List<model.bean.Reservation>> tableSchedulesMap = orderBO.getActiveReservationsByTableMap();
+        Map<Integer, String> scheduleEndTimeMap = new LinkedHashMap<>();
+        for (List<model.bean.Reservation> resList : tableSchedulesMap.values()) {
+            for (model.bean.Reservation r : resList) {
+                scheduleEndTimeMap.put(r.getId(), OrderBO.formatEndTime(r.getReservationTime(), r.getDurationMinutes()));
+            }
+        }
         request.setAttribute("tables", tables);
         request.setAttribute("areas", orderBO.getAllAreas());
         request.setAttribute("areaFilter", areaFilter);
         request.setAttribute("statusFilter", statusFilter);
         request.setAttribute("openOrdersMap", orderBO.getAllOpenDineInOrdersMap());
         request.setAttribute("upcomingReservationsMap", orderBO.getUpcomingConfirmedReservationsMap());
+        request.setAttribute("tableSchedulesMap", tableSchedulesMap);
+        request.setAttribute("scheduleEndTimeMap", scheduleEndTimeMap);
         request.getRequestDispatcher("/WEB-INF/views/staff/table-map.jsp").forward(request, response);
     }
 

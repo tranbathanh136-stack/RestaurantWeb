@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <c:set var="pageTitle" value="Quản lý Bàn ăn - Quản trị" scope="request" />
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
@@ -34,10 +35,10 @@
             </select>
             <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
                 <option value="">Tất cả trạng thái</option>
-                <option value="AVAILABLE" ${statusFilter == 'AVAILABLE' ? 'selected' : ''}>Trống (AVAILABLE)</option>
-                <option value="RESERVED" ${statusFilter == 'RESERVED' ? 'selected' : ''}>Đã giữ (RESERVED)</option>
-                <option value="OCCUPIED" ${statusFilter == 'OCCUPIED' ? 'selected' : ''}>Có khách (OCCUPIED)</option>
-                <option value="MAINTENANCE" ${statusFilter == 'MAINTENANCE' ? 'selected' : ''}>Bảo trì (MAINTENANCE)</option>
+                <option value="AVAILABLE" ${statusFilter == 'AVAILABLE' ? 'selected' : ''}>Bàn trống</option>
+                <option value="RESERVED" ${statusFilter == 'RESERVED' ? 'selected' : ''}>Đã đặt trước</option>
+                <option value="OCCUPIED" ${statusFilter == 'OCCUPIED' ? 'selected' : ''}>Đang có khách</option>
+                <option value="MAINTENANCE" ${statusFilter == 'MAINTENANCE' ? 'selected' : ''}>Đang bảo trì</option>
             </select>
             <c:if test="${not empty areaFilter or not empty statusFilter}">
                 <a href="${pageContext.request.contextPath}/admin/tables" class="btn btn-outline-secondary btn-sm">Xóa lọc</a>
@@ -55,6 +56,7 @@
                             <th>Khu vực</th>
                             <th class="text-center">Số chỗ ngồi</th>
                             <th class="text-center">Trạng thái</th>
+                            <th>Lịch đặt bàn sắp tới</th>
                             <th class="text-center">Hoạt động</th>
                             <th class="text-end">Thao tác</th>
                         </tr>
@@ -63,11 +65,12 @@
                         <c:choose>
                             <c:when test="${empty tables}">
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">Không tìm thấy bàn nào.</td>
+                                    <td colspan="7" class="text-center text-muted py-4">Không tìm thấy bàn nào.</td>
                                 </tr>
                             </c:when>
                             <c:otherwise>
                                 <c:forEach var="t" items="${tables}">
+                                    <c:set var="schedules" value="${tableSchedulesMap[t.id]}" />
                                     <c:set var="badgeClass"
                                            value="${t.status == 'OCCUPIED' ? 'bg-danger' : (t.status == 'MAINTENANCE' ? 'bg-secondary' : (t.status == 'RESERVED' ? 'bg-warning text-dark' : 'bg-success'))}" />
                                     <tr>
@@ -75,7 +78,35 @@
                                         <td><c:out value="${t.area}" /></td>
                                         <td class="text-center">${t.capacity} chỗ</td>
                                         <td class="text-center">
-                                            <span class="badge ${badgeClass}"><c:out value="${t.status}" /></span>
+                                            <span class="badge ${badgeClass}">
+                                                <c:choose>
+                                                    <c:when test="${t.status == 'AVAILABLE'}">Bàn trống</c:when>
+                                                    <c:when test="${t.status == 'OCCUPIED'}">Đang có khách</c:when>
+                                                    <c:when test="${t.status == 'RESERVED'}">Đã đặt trước</c:when>
+                                                    <c:when test="${t.status == 'MAINTENANCE'}">Đang bảo trì</c:when>
+                                                    <c:otherwise><c:out value="${t.status}" /></c:otherwise>
+                                                </c:choose>
+                                            </span>
+                                        </td>
+                                        <td class="small">
+                                            <c:choose>
+                                                <c:when test="${not empty schedules}">
+                                                    <c:forEach var="sr" items="${schedules}" varStatus="st">
+                                                        <c:if test="${st.index < 2}">
+                                                            <div>
+                                                                <span class="badge bg-warning-subtle text-dark border">
+                                                                    <fmt:formatDate value="${sr.reservationDate}" pattern="dd/MM" />
+                                                                    <fmt:formatDate value="${sr.reservationTime}" pattern="HH:mm" />–<c:out value="${scheduleEndTimeMap[sr.id]}" />
+                                                                </span>
+                                                                <c:out value="${sr.customerName}" /> (${sr.guestCount} khách)
+                                                            </div>
+                                                        </c:if>
+                                                    </c:forEach>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <span class="text-muted">Chưa có lịch đặt</span>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </td>
                                         <td class="text-center">
                                             <span class="badge ${t.active ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">

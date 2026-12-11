@@ -1,7 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<c:set var="pageTitle" value="Quản lý Đơn Giao hàng & Mang về - Staff" scope="request" />
+<c:set var="pageTitle" value="Quản lý Đơn Giao hàng & Mang về - Nhân viên" scope="request" />
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
 <jsp:include page="/WEB-INF/views/common/navbar.jsp" />
 <jsp:include page="/WEB-INF/views/common/toast.jsp" />
@@ -24,7 +24,7 @@
             </div>
             <div class="col-md-2">
                 <select name="orderType" class="form-select form-select-sm">
-                    <option value="">Tất cả loại</option>
+                    <option value="">Tất cả loại đơn</option>
                     <option value="DELIVERY" ${orderTypeFilter == 'DELIVERY' ? 'selected' : ''}>Giao hàng</option>
                     <option value="TAKEAWAY" ${orderTypeFilter == 'TAKEAWAY' ? 'selected' : ''}>Mang về</option>
                 </select>
@@ -32,13 +32,13 @@
             <div class="col-md-3">
                 <select name="status" class="form-select form-select-sm">
                     <option value="">Tất cả trạng thái</option>
-                    <option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>PENDING</option>
-                    <option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>CONFIRMED</option>
-                    <option value="PREPARING" ${statusFilter == 'PREPARING' ? 'selected' : ''}>PREPARING</option>
-                    <option value="READY" ${statusFilter == 'READY' ? 'selected' : ''}>READY (Mang về)</option>
-                    <option value="DELIVERING" ${statusFilter == 'DELIVERING' ? 'selected' : ''}>DELIVERING (Giao hàng)</option>
-                    <option value="COMPLETED" ${statusFilter == 'COMPLETED' ? 'selected' : ''}>COMPLETED</option>
-                    <option value="CANCELLED" ${statusFilter == 'CANCELLED' ? 'selected' : ''}>CANCELLED</option>
+                    <option value="PENDING" ${statusFilter == 'PENDING' ? 'selected' : ''}>Chờ xác nhận</option>
+                    <option value="CONFIRMED" ${statusFilter == 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                    <option value="PREPARING" ${statusFilter == 'PREPARING' ? 'selected' : ''}>Đang chế biến</option>
+                    <option value="READY" ${statusFilter == 'READY' ? 'selected' : ''}>Sẵn sàng lấy món</option>
+                    <option value="DELIVERING" ${statusFilter == 'DELIVERING' ? 'selected' : ''}>Đang giao hàng</option>
+                    <option value="COMPLETED" ${statusFilter == 'COMPLETED' ? 'selected' : ''}>Hoàn thành</option>
+                    <option value="CANCELLED" ${statusFilter == 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -52,7 +52,7 @@
 
     <c:choose>
         <c:when test="${empty orders}">
-            <div class="alert alert-light border text-center py-4 text-muted">Không có đơn hàng Online nào.</div>
+            <div class="alert alert-light border text-center py-4 text-muted">Không có đơn hàng trực tuyến nào.</div>
         </c:when>
         <c:otherwise>
             <div class="row g-3">
@@ -65,19 +65,36 @@
                                 <div>
                                     <strong class="text-primary"><c:out value="${o.orderCode}" /></strong>
                                     <span class="badge ${o.orderType == 'DELIVERY' ? 'bg-primary' : 'bg-success'} ms-1">
-                                        <c:out value="${o.orderType}" />
+                                        ${o.orderType == 'DELIVERY' ? 'Giao hàng' : 'Mang về'}
                                     </span>
-                                    <span class="small text-muted ms-2">
-                                        <fmt:formatDate value="${o.createdAt}" pattern="dd/MM/yyyy HH:mm" />
-                                    </span>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-clock me-1"></i>Gọi món lúc: <fmt:formatDate value="${o.createdAt}" pattern="dd/MM/yyyy HH:mm" />
+                                        <c:if test="${not empty o.updatedAt}">
+                                            | Cập nhật: <fmt:formatDate value="${o.updatedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                        </c:if>
+                                        <c:if test="${not empty o.completedAt}">
+                                            | Hoàn tất: <fmt:formatDate value="${o.completedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                        </c:if>
+                                    </div>
                                 </div>
                                 <div class="d-flex gap-2 align-items-center">
-                                    <span class="badge bg-dark"><c:out value="${o.status}" /></span>
-                                    <span class="badge ${o.paymentStatus == 'PAID' ? 'bg-success' : 'bg-warning text-dark'}">
-                                        <c:out value="${o.paymentStatus}" />
-                                    </span>
+                                    <c:choose>
+                                        <c:when test="${o.status == 'PENDING'}"><span class="badge bg-warning text-dark">Chờ xác nhận</span></c:when>
+                                        <c:when test="${o.status == 'CONFIRMED'}"><span class="badge bg-primary">Đã xác nhận</span></c:when>
+                                        <c:when test="${o.status == 'PREPARING'}"><span class="badge bg-info text-dark">Đang chế biến</span></c:when>
+                                        <c:when test="${o.status == 'READY'}"><span class="badge bg-success">Sẵn sàng lấy món</span></c:when>
+                                        <c:when test="${o.status == 'DELIVERING'}"><span class="badge bg-primary">Đang giao hàng</span></c:when>
+                                        <c:when test="${o.status == 'COMPLETED'}"><span class="badge bg-success">Hoàn thành</span></c:when>
+                                        <c:when test="${o.status == 'CANCELLED'}"><span class="badge bg-secondary">Đã hủy</span></c:when>
+                                        <c:otherwise><span class="badge bg-dark"><c:out value="${o.status}" /></span></c:otherwise>
+                                    </c:choose>
+                                    <c:choose>
+                                        <c:when test="${o.paymentStatus == 'PAID'}"><span class="badge bg-success">Đã thanh toán</span></c:when>
+                                        <c:when test="${o.paymentStatus == 'PARTIAL'}"><span class="badge bg-info text-dark">Đã đặt cọc</span></c:when>
+                                        <c:otherwise><span class="badge bg-warning text-dark">Chưa thanh toán</span></c:otherwise>
+                                    </c:choose>
                                     <a href="${pageContext.request.contextPath}/invoice?orderId=${o.id}" target="_blank"
-                                       class="btn btn-sm btn-outline-dark">In Bill</a>
+                                       class="btn btn-sm btn-outline-dark">In hóa đơn</a>
                                 </div>
                             </div>
                             <div class="card-body small">
@@ -91,15 +108,29 @@
                                             <div><strong>Giờ hẹn lấy:</strong> <fmt:formatDate value="${o.pickupTime}" pattern="dd/MM/yyyy HH:mm" /></div>
                                         </c:if>
                                         <c:if test="${not empty o.orderNote}">
-                                            <div><strong>Ghi chú:</strong> <c:out value="${o.orderNote}" /></div>
+                                            <div class="mt-1 p-2 bg-light rounded border" style="white-space: pre-line;"><strong>Ghi chú & Phản hồi:</strong><br><c:out value="${o.orderNote}" /></div>
                                         </c:if>
                                     </div>
 
                                     <div class="col-md-4">
-                                        <div>Tạm tính: <fmt:formatNumber value="${o.subtotal}" type="number" />đ | Ship: <fmt:formatNumber value="${o.shippingFee}" type="number" />đ</div>
-                                        <div class="fs-6 fw-bold text-danger">Tổng: <fmt:formatNumber value="${o.totalAmount}" type="number" />đ</div>
+                                        <div>Tạm tính: <fmt:formatNumber value="${o.subtotal}" type="number" />đ | Phí giao: <fmt:formatNumber value="${o.shippingFee}" type="number" />đ</div>
+                                        <div class="fs-6 fw-bold text-danger">Tổng thanh toán: <fmt:formatNumber value="${o.totalAmount}" type="number" />đ</div>
                                         <c:if test="${not empty lp}">
-                                            <div>PT thanh toán: <strong><c:out value="${lp.paymentMethod}" /></strong> (<c:out value="${lp.status}" />)</div>
+                                            <div>
+                                                Thanh toán:
+                                                <strong>
+                                                    <c:choose>
+                                                        <c:when test="${lp.paymentMethod == 'BANK_TRANSFER'}">Chuyển khoản QR</c:when>
+                                                        <c:when test="${lp.paymentMethod == 'COD'}">Tiền mặt khi nhận hàng</c:when>
+                                                        <c:otherwise>Tiền mặt</c:otherwise>
+                                                    </c:choose>
+                                                </strong>
+                                                <c:choose>
+                                                    <c:when test="${lp.status == 'VERIFIED'}"><span class="badge bg-success ms-1">Đã xác nhận</span></c:when>
+                                                    <c:when test="${lp.status == 'REJECTED'}"><span class="badge bg-danger ms-1">Từ chối</span></c:when>
+                                                    <c:otherwise><span class="badge bg-warning text-dark ms-1">Chờ đối soát</span></c:otherwise>
+                                                </c:choose>
+                                            </div>
                                             <c:if test="${not empty lp.transferReference}">
                                                 <div class="text-primary">Mã CK: <strong><c:out value="${lp.transferReference}" /></strong></div>
                                             </c:if>
@@ -120,7 +151,7 @@
                                                 <input type="hidden" name="action" value="update-status">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <input type="hidden" name="nextStatus" value="CONFIRMED">
-                                                <button type="submit" class="btn btn-sm btn-primary w-100">Duyệt đơn (CONFIRMED)</button>
+                                                <button type="submit" class="btn btn-sm btn-primary w-100">Xác nhận đơn</button>
                                             </form>
                                         </c:if>
                                         <c:if test="${o.status == 'CONFIRMED'}">
@@ -128,7 +159,7 @@
                                                 <input type="hidden" name="action" value="update-status">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <input type="hidden" name="nextStatus" value="PREPARING">
-                                                <button type="submit" class="btn btn-sm btn-warning w-100">Chuyển bếp (PREPARING)</button>
+                                                <button type="submit" class="btn btn-sm btn-warning w-100">Chuyển bếp chế biến</button>
                                             </form>
                                         </c:if>
                                         <c:if test="${o.status == 'PREPARING' and o.orderType == 'TAKEAWAY'}">
@@ -136,7 +167,7 @@
                                                 <input type="hidden" name="action" value="update-status">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <input type="hidden" name="nextStatus" value="READY">
-                                                <button type="submit" class="btn btn-sm btn-info w-100">Sẵn sàng lấy (READY)</button>
+                                                <button type="submit" class="btn btn-sm btn-info w-100">Sẵn sàng lấy món</button>
                                             </form>
                                         </c:if>
                                         <c:if test="${o.status == 'PREPARING' and o.orderType == 'DELIVERY'}">
@@ -144,7 +175,7 @@
                                                 <input type="hidden" name="action" value="update-status">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <input type="hidden" name="nextStatus" value="DELIVERING">
-                                                <button type="submit" class="btn btn-sm btn-info w-100">Bắt đầu giao (DELIVERING)</button>
+                                                <button type="submit" class="btn btn-sm btn-info w-100">Bắt đầu giao hàng</button>
                                             </form>
                                         </c:if>
                                         <c:if test="${o.status == 'READY' or o.status == 'DELIVERING'}">
@@ -157,11 +188,25 @@
                                         </c:if>
                                         <c:if test="${o.status == 'PENDING' or o.status == 'CONFIRMED' or o.status == 'DELIVERING' or o.status == 'READY'}">
                                             <form action="${pageContext.request.contextPath}/staff/orders" method="post"
-                                                  onsubmit="return confirm('Xác nhận hủy đơn hàng này?');">
+                                                  onsubmit="const reason = prompt('Nhập lý do hủy đơn gửi khách (có thể để trống):', ''); if (reason === null) return false; this.querySelector('input[name=staffResponse]').value = reason; return true;">
                                                 <input type="hidden" name="action" value="update-status">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <input type="hidden" name="nextStatus" value="CANCELLED">
+                                                <input type="hidden" name="staffResponse" value="">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger w-100">Hủy đơn</button>
+                                            </form>
+                                        </c:if>
+                                        <c:if test="${o.status != 'COMPLETED'}">
+                                            <form action="${pageContext.request.contextPath}/staff/orders" method="post" class="mt-1">
+                                                <input type="hidden" name="action" value="reply">
+                                                <input type="hidden" name="orderId" value="${o.id}">
+                                                <div class="input-group input-group-sm">
+                                                    <input type="text" name="staffResponse" class="form-control" maxlength="255"
+                                                           placeholder="Gửi phản hồi khách..." required>
+                                                    <button type="submit" class="btn btn-outline-primary" title="Gửi phản hồi">
+                                                        <i class="bi bi-send"></i>
+                                                    </button>
+                                                </div>
                                             </form>
                                         </c:if>
                                     </div>

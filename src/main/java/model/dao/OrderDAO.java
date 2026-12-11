@@ -605,13 +605,32 @@ public class OrderDAO {
         return map;
     }
 
+    public Map<Integer, List<Reservation>> findActiveReservationsByTableMap() throws SQLException {
+        String sql = "SELECT r.*, t.table_code FROM reservations r "
+                + "LEFT JOIN restaurant_tables t ON r.table_id = t.id "
+                + "WHERE r.table_id IS NOT NULL "
+                + "  AND r.status IN ('CONFIRMED', 'CHECKED_IN') "
+                + "  AND r.reservation_date >= CURDATE() "
+                + "ORDER BY r.reservation_date ASC, r.reservation_time ASC";
+        Map<Integer, List<Reservation>> map = new LinkedHashMap<>();
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Reservation r = mapReservationRow(rs);
+                map.computeIfAbsent(r.getTableId(), k -> new ArrayList<>()).add(r);
+            }
+        }
+        return map;
+    }
+
     public boolean isTableConflictForReservation(Connection conn, int tableId, Date date, Time startTime,
             int durationMinutes, int excludeReservationId) throws SQLException {
         String sql = "SELECT 1 FROM reservations r "
                 + "WHERE r.table_id = ? AND r.reservation_date = ? AND r.id <> ? "
                 + "  AND r.status IN ('CONFIRMED', 'CHECKED_IN') "
-                + "  AND r.reservation_time < ADDTIME(?, SEC_TO_TIME(? * 60)) "
-                + "  AND ? < ADDTIME(r.reservation_time, SEC_TO_TIME(r.duration_minutes * 60)) LIMIT 1";
+                + "  AND TIME_TO_SEC(r.reservation_time) < (TIME_TO_SEC(?) + (? * 60)) "
+                + "  AND TIME_TO_SEC(?) < (TIME_TO_SEC(r.reservation_time) + (r.duration_minutes * 60)) LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, tableId);
             ps.setDate(2, date);
@@ -622,6 +641,54 @@ public class OrderDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
+        }
+    }
+
+    public boolean hasOtherConfirmedReservationToday(Connection conn, int tableId, int excludeReservationId)
+            throws SQLException {
+        String sql = "SELECT 1 FROM reservations "
+                + "WHERE table_id = ? AND id <> ? AND reservation_date = CURDATE() "
+                + "  AND status = 'CONFIRMED' LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, tableId);
+            ps.setInt(2, excludeReservationId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    public boolean updateReservationNote(Connection conn, int reservationId, String note, Integer staffId)
+            throws SQLException {
+        String sql = (staffId == null)
+                ? "UPDATE reservations SET note = ? WHERE id = ?"
+                : "UPDATE reservations SET note = ?, handled_by = ? WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, note);
+            if (staffId == null) {
+                ps.setInt(2, reservationId);
+            } else {
+                ps.setInt(2, staffId);
+                ps.setInt(3, reservationId);
+            }
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateOrderNote(Connection conn, int orderId, String orderNote, Integer staffId)
+            throws SQLException {
+        String sql = (staffId == null)
+                ? "UPDATE orders SET order_note = ? WHERE id = ?"
+                : "UPDATE orders SET order_note = ?, staff_id = COALESCE(staff_id, ?) WHERE id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, orderNote);
+            if (staffId == null) {
+                ps.setInt(2, orderId);
+            } else {
+                ps.setInt(2, staffId);
+                ps.setInt(3, orderId);
+            }
+            return ps.executeUpdate() > 0;
         }
     }
 
