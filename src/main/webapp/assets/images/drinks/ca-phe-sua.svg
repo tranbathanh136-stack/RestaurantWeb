@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#291408"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <ellipse cx="320" cy="410" rx="150" ry="22" fill="#00000022"/>
+  
+  <polygon points="255,145 385,145 365,390 275,390" fill="#ffffff22" stroke="#fde68a" stroke-width="4"/>
+  <polygon points="262,180 378,180 368,325 272,325" fill="#92400e"/>
+  <polygon points="272,325 368,325 362,384 278,384" fill="#fef3c7"/>
+  <rect x="285" y="195" width="30" height="30" rx="6" fill="#ffffff44"/>
+  <rect x="325" y="215" width="28" height="28" rx="6" fill="#ffffff33"/>
+  <rect x="302" y="250" width="28" height="28" rx="6" fill="#ffffff33"/>
+
+  <text x="320" y="454" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffffcc">CÀ PHÊ SỮA ĐÁ</text>
+</svg>
