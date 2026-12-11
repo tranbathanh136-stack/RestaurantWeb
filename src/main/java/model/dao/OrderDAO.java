@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Time;
@@ -32,6 +33,12 @@ public class OrderDAO {
         o.setUserId(rs.wasNull() ? null : userId);
         int staffId = rs.getInt("staff_id");
         o.setStaffId(rs.wasNull() ? null : staffId);
+        if (hasColumn(rs, "staff_name")) {
+            o.setStaffName(rs.getString("staff_name"));
+        }
+        if (hasColumn(rs, "staff_username")) {
+            o.setStaffUsername(rs.getString("staff_username"));
+        }
         int tableId = rs.getInt("table_id");
         o.setTableId(rs.wasNull() ? null : tableId);
         o.setTableCode(rs.getString("table_code"));
@@ -93,9 +100,26 @@ public class OrderDAO {
         r.setStatus(rs.getString("status"));
         int hBy = rs.getInt("handled_by");
         r.setHandledBy(rs.wasNull() ? null : hBy);
+        if (hasColumn(rs, "handler_name")) {
+            r.setHandlerName(rs.getString("handler_name"));
+        }
+        if (hasColumn(rs, "handler_username")) {
+            r.setHandlerUsername(rs.getString("handler_username"));
+        }
         r.setCreatedAt(rs.getTimestamp("created_at"));
         r.setUpdatedAt(rs.getTimestamp("updated_at"));
         return r;
+    }
+
+    private boolean hasColumn(ResultSet rs, String columnName) throws SQLException {
+        ResultSetMetaData meta = rs.getMetaData();
+        int count = meta.getColumnCount();
+        for (int i = 1; i <= count; i++) {
+            if (columnName.equalsIgnoreCase(meta.getColumnLabel(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Order findById(int id) throws SQLException {
@@ -105,8 +129,10 @@ public class OrderDAO {
     }
 
     public Order findById(Connection conn, int id) throws SQLException {
-        String sql = "SELECT o.*, t.table_code FROM orders o "
+        String sql = "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username "
+                + "FROM orders o "
                 + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                + "LEFT JOIN users su ON o.staff_id = su.id "
                 + "WHERE o.id = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -123,8 +149,10 @@ public class OrderDAO {
     }
 
     public Order findOpenOrderByTableId(Connection conn, int tableId) throws SQLException {
-        String sql = "SELECT o.*, t.table_code FROM orders o "
+        String sql = "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username "
+                + "FROM orders o "
                 + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                + "LEFT JOIN users su ON o.staff_id = su.id "
                 + "WHERE o.table_id = ? AND o.order_type = 'DINE_IN' AND o.status = 'OPEN' "
                 + "ORDER BY o.id DESC LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -136,8 +164,10 @@ public class OrderDAO {
     }
 
     public Map<Integer, Order> findAllOpenDineInOrdersMap() throws SQLException {
-        String sql = "SELECT o.*, t.table_code FROM orders o "
+        String sql = "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username "
+                + "FROM orders o "
                 + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                + "LEFT JOIN users su ON o.staff_id = su.id "
                 + "WHERE o.order_type = 'DINE_IN' AND o.status = 'OPEN' AND o.table_id IS NOT NULL";
         Map<Integer, Order> map = new LinkedHashMap<>();
         try (Connection conn = DBContext.getConnection();
@@ -183,8 +213,9 @@ public class OrderDAO {
 
     public List<Order> findByUserId(int userId, String statusFilter) throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT o.*, t.table_code FROM orders o "
+                "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username FROM orders o "
                         + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                        + "LEFT JOIN users su ON o.staff_id = su.id "
                         + "WHERE o.user_id = ?");
         List<Object> params = new ArrayList<>();
         params.add(userId);
@@ -211,8 +242,9 @@ public class OrderDAO {
 
     public List<Order> search(String keyword, String orderType, String status, Date orderDate) throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT o.*, t.table_code FROM orders o "
-                        + "LEFT JOIN restaurant_tables t ON o.table_id = t.id WHERE 1=1");
+                "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username FROM orders o "
+                        + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                        + "LEFT JOIN users su ON o.staff_id = su.id WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         if (keyword != null && !keyword.trim().isEmpty()) {
@@ -255,8 +287,9 @@ public class OrderDAO {
     public List<Order> searchOnlineOrders(String keyword, String orderType, String status, Date orderDate)
             throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT o.*, t.table_code FROM orders o "
+                "SELECT o.*, t.table_code, su.full_name AS staff_name, su.username AS staff_username FROM orders o "
                         + "LEFT JOIN restaurant_tables t ON o.table_id = t.id "
+                        + "LEFT JOIN users su ON o.staff_id = su.id "
                         + "WHERE o.order_type IN ('DELIVERY', 'TAKEAWAY')");
         List<Object> params = new ArrayList<>();
 
@@ -514,8 +547,10 @@ public class OrderDAO {
     }
 
     public Reservation findReservationById(Connection conn, int reservationId) throws SQLException {
-        String sql = "SELECT r.*, t.table_code FROM reservations r "
+        String sql = "SELECT r.*, t.table_code, hu.full_name AS handler_name, hu.username AS handler_username "
+                + "FROM reservations r "
                 + "LEFT JOIN restaurant_tables t ON r.table_id = t.id "
+                + "LEFT JOIN users hu ON r.handled_by = hu.id "
                 + "WHERE r.id = ? LIMIT 1";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, reservationId);
@@ -551,8 +586,10 @@ public class OrderDAO {
     public List<Reservation> searchReservationsForStaff(String keyword, Date reservationDate, String status)
             throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT r.*, t.table_code FROM reservations r "
-                        + "LEFT JOIN restaurant_tables t ON r.table_id = t.id WHERE 1=1");
+                "SELECT r.*, t.table_code, hu.full_name AS handler_name, hu.username AS handler_username "
+                        + "FROM reservations r "
+                        + "LEFT JOIN restaurant_tables t ON r.table_id = t.id "
+                        + "LEFT JOIN users hu ON r.handled_by = hu.id WHERE 1=1");
         List<Object> params = new ArrayList<>();
         if (keyword != null && !keyword.trim().isEmpty()) {
             String pattern = "%" + escapeLike(keyword.trim()) + "%";
@@ -587,8 +624,10 @@ public class OrderDAO {
     }
 
     public Map<Integer, Reservation> findUpcomingConfirmedReservationsWithin2Hours() throws SQLException {
-        String sql = "SELECT r.*, t.table_code FROM reservations r "
+        String sql = "SELECT r.*, t.table_code, hu.full_name AS handler_name, hu.username AS handler_username "
+                + "FROM reservations r "
                 + "LEFT JOIN restaurant_tables t ON r.table_id = t.id "
+                + "LEFT JOIN users hu ON r.handled_by = hu.id "
                 + "WHERE r.status = 'CONFIRMED' AND r.table_id IS NOT NULL "
                 + "  AND r.reservation_date = CURDATE() "
                 + "  AND r.reservation_time BETWEEN SUBTIME(CURTIME(), '00:30:00') AND ADDTIME(CURTIME(), '02:00:00') "
@@ -606,8 +645,10 @@ public class OrderDAO {
     }
 
     public Map<Integer, List<Reservation>> findActiveReservationsByTableMap() throws SQLException {
-        String sql = "SELECT r.*, t.table_code FROM reservations r "
+        String sql = "SELECT r.*, t.table_code, hu.full_name AS handler_name, hu.username AS handler_username "
+                + "FROM reservations r "
                 + "LEFT JOIN restaurant_tables t ON r.table_id = t.id "
+                + "LEFT JOIN users hu ON r.handled_by = hu.id "
                 + "WHERE r.table_id IS NOT NULL "
                 + "  AND r.status IN ('CONFIRMED', 'CHECKED_IN') "
                 + "  AND r.reservation_date >= CURDATE() "
@@ -694,10 +735,22 @@ public class OrderDAO {
 
     public boolean markReservationDepositPaid(Connection conn, int reservationId, long depositPaid)
             throws SQLException {
-        String sql = "UPDATE reservations SET deposit_paid = ?, deposit_status = 'PAID' WHERE id = ?";
+        return markReservationDepositPaid(conn, reservationId, depositPaid, null);
+    }
+
+    public boolean markReservationDepositPaid(Connection conn, int reservationId, long depositPaid, Integer staffId)
+            throws SQLException {
+        String sql = (staffId == null)
+                ? "UPDATE reservations SET deposit_paid = ?, deposit_status = 'PAID' WHERE id = ?"
+                : "UPDATE reservations SET deposit_paid = ?, deposit_status = 'PAID', handled_by = COALESCE(handled_by, ?) WHERE id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, depositPaid);
-            ps.setInt(2, reservationId);
+            if (staffId == null) {
+                ps.setInt(2, reservationId);
+            } else {
+                ps.setInt(2, staffId);
+                ps.setInt(3, reservationId);
+            }
             return ps.executeUpdate() > 0;
         }
     }
@@ -740,6 +793,26 @@ public class OrderDAO {
             ps.setInt(1, userId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getString("full_name") : null;
+            }
+        }
+    }
+
+    public String findUserDisplayLabelById(Connection conn, Integer userId) throws SQLException {
+        if (userId == null) {
+            return null;
+        }
+        String sql = "SELECT full_name, username FROM users WHERE id = ? LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                String fullName = rs.getString("full_name");
+                String username = rs.getString("username");
+                return (username != null && !username.isEmpty())
+                        ? (fullName + " (@" + username + ")")
+                        : fullName;
             }
         }
     }

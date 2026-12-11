@@ -64,6 +64,57 @@ public class AdminBO {
         return data;
     }
 
+    public Map<String, Object> getAuditData(LocalDate fromDate, LocalDate toDate,
+            Integer staffId, String orderType, boolean anomaliesOnly) throws SQLException {
+        if (fromDate == null) {
+            fromDate = LocalDate.now().withDayOfMonth(1);
+        }
+        if (toDate == null) {
+            toDate = LocalDate.now();
+        }
+        if (fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        }
+
+        List<DashboardDAO.StaffAuditSummary> staffSummaries = dashboardDAO.getStaffAuditSummaries(fromDate, toDate);
+        List<DashboardDAO.OrderAuditRow> orderAudits = dashboardDAO.getOrderAuditRows(
+                fromDate, toDate, staffId, orderType, anomaliesOnly);
+        List<DashboardDAO.ReservationAuditRow> reservationAudits = dashboardDAO.getReservationAuditRows(
+                fromDate, toDate, staffId, anomaliesOnly);
+
+        int anomalyTotal = 0;
+        for (DashboardDAO.OrderAuditRow r : orderAudits) {
+            if (r.isAnomaly()) {
+                anomalyTotal++;
+            }
+        }
+        for (DashboardDAO.ReservationAuditRow r : reservationAudits) {
+            if (r.isAnomaly()) {
+                anomalyTotal++;
+            }
+        }
+
+        long totalVerifiedMoney = 0L;
+        for (DashboardDAO.StaffAuditSummary s : staffSummaries) {
+            if (staffId == null || staffId == s.getStaffId()) {
+                totalVerifiedMoney += s.getPaymentsVerifiedAmount();
+            }
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("fromDate", fromDate.toString());
+        data.put("toDate", toDate.toString());
+        data.put("staffIdFilter", staffId);
+        data.put("orderTypeFilter", orderType);
+        data.put("anomaliesOnly", anomaliesOnly);
+        data.put("staffSummaries", staffSummaries);
+        data.put("orderAudits", orderAudits);
+        data.put("reservationAudits", reservationAudits);
+        data.put("anomalyTotal", anomalyTotal);
+        data.put("totalVerifiedMoney", totalVerifiedMoney);
+        return data;
+    }
+
     public List<Category> searchCategories(String keyword) throws SQLException {
         return categoryDAO.search(keyword, false);
     }

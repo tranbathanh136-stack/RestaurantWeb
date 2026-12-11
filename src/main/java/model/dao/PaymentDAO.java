@@ -3,6 +3,7 @@ package model.dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
@@ -28,9 +29,26 @@ public class PaymentDAO {
         p.setStatus(rs.getString("status"));
         int verifiedBy = rs.getInt("verified_by");
         p.setVerifiedBy(rs.wasNull() ? null : verifiedBy);
+        if (hasColumn(rs, "verifier_name")) {
+            p.setVerifierName(rs.getString("verifier_name"));
+        }
+        if (hasColumn(rs, "verifier_username")) {
+            p.setVerifierUsername(rs.getString("verifier_username"));
+        }
         p.setPaidAt(rs.getTimestamp("paid_at"));
         p.setVerifiedAt(rs.getTimestamp("verified_at"));
         return p;
+    }
+
+    private boolean hasColumn(ResultSet rs, String columnName) throws SQLException {
+        ResultSetMetaData meta = rs.getMetaData();
+        int count = meta.getColumnCount();
+        for (int i = 1; i <= count; i++) {
+            if (columnName.equalsIgnoreCase(meta.getColumnLabel(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int insert(Payment p) throws SQLException {
@@ -90,7 +108,9 @@ public class PaymentDAO {
     }
 
     public List<Payment> findByReservationId(Connection conn, int reservationId) throws SQLException {
-        String sql = "SELECT * FROM payments WHERE reservation_id = ? ORDER BY paid_at DESC, id DESC";
+        String sql = "SELECT p.*, u.full_name AS verifier_name, u.username AS verifier_username "
+                + "FROM payments p LEFT JOIN users u ON p.verified_by = u.id "
+                + "WHERE p.reservation_id = ? ORDER BY p.paid_at DESC, p.id DESC";
         List<Payment> list = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, reservationId);
@@ -110,7 +130,9 @@ public class PaymentDAO {
     }
 
     public List<Payment> findByOrderId(Connection conn, int orderId) throws SQLException {
-        String sql = "SELECT * FROM payments WHERE order_id = ? ORDER BY paid_at DESC, id DESC";
+        String sql = "SELECT p.*, u.full_name AS verifier_name, u.username AS verifier_username "
+                + "FROM payments p LEFT JOIN users u ON p.verified_by = u.id "
+                + "WHERE p.order_id = ? ORDER BY p.paid_at DESC, p.id DESC";
         List<Payment> list = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, orderId);
@@ -124,7 +146,9 @@ public class PaymentDAO {
     }
 
     public Payment findLatestByOrderId(int orderId) throws SQLException {
-        String sql = "SELECT * FROM payments WHERE order_id = ? ORDER BY paid_at DESC, id DESC LIMIT 1";
+        String sql = "SELECT p.*, u.full_name AS verifier_name, u.username AS verifier_username "
+                + "FROM payments p LEFT JOIN users u ON p.verified_by = u.id "
+                + "WHERE p.order_id = ? ORDER BY p.paid_at DESC, p.id DESC LIMIT 1";
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, orderId);

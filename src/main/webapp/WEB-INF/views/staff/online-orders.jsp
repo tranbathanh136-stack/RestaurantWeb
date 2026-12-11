@@ -75,6 +75,9 @@
                                         <c:if test="${not empty o.completedAt}">
                                             | Hoàn tất: <fmt:formatDate value="${o.completedAt}" pattern="dd/MM/yyyy HH:mm" />
                                         </c:if>
+                                        <c:if test="${not empty o.staffName}">
+                                            | <span class="text-dark fw-semibold"><i class="bi bi-person-check me-1 text-success"></i>NV xử lý: <c:out value="${o.staffName}" /> (@<c:out value="${o.staffUsername}" />)</span>
+                                        </c:if>
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2 align-items-center">
@@ -134,12 +137,23 @@
                                             <c:if test="${not empty lp.transferReference}">
                                                 <div class="text-primary">Mã CK: <strong><c:out value="${lp.transferReference}" /></strong></div>
                                             </c:if>
+                                            <c:if test="${lp.status == 'VERIFIED' and not empty lp.verifierName}">
+                                                <div class="text-success small mt-1">
+                                                    <i class="bi bi-shield-check me-1"></i>Xác nhận thu tiền:
+                                                    <strong><c:out value="${lp.verifierName}" /></strong> (@<c:out value="${lp.verifierUsername}" />)
+                                                    <c:if test="${not empty lp.verifiedAt}">
+                                                        lúc <fmt:formatDate value="${lp.verifiedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                                    </c:if>
+                                                </div>
+                                            </c:if>
                                         </c:if>
                                     </div>
 
                                     <div class="col-md-3 d-flex flex-column gap-1">
                                         <c:if test="${not empty lp and lp.paymentMethod == 'BANK_TRANSFER' and o.paymentStatus != 'PAID' and o.status != 'CANCELLED'}">
-                                            <form action="${pageContext.request.contextPath}/staff/orders" method="post">
+                                            <form action="${pageContext.request.contextPath}/staff/orders" method="post"
+                                                  data-staff-name="<c:out value='${sessionScope.currentUser.fullName}' />"
+                                                  onsubmit="return confirm('Xác nhận bạn (' + this.dataset.staffName + ') đã đối soát nhận đủ tiền chuyển khoản vào tài khoản nhà hàng?');">
                                                 <input type="hidden" name="action" value="verify-payment">
                                                 <input type="hidden" name="orderId" value="${o.id}">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary w-100">Xác nhận đã chuyển khoản</button>
@@ -179,12 +193,29 @@
                                             </form>
                                         </c:if>
                                         <c:if test="${o.status == 'READY' or o.status == 'DELIVERING'}">
-                                            <form action="${pageContext.request.contextPath}/staff/orders" method="post">
-                                                <input type="hidden" name="action" value="update-status">
-                                                <input type="hidden" name="orderId" value="${o.id}">
-                                                <input type="hidden" name="nextStatus" value="COMPLETED">
-                                                <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">Hoàn tất & Thu tiền</button>
-                                            </form>
+                                            <c:choose>
+                                                <c:when test="${not empty lp and lp.paymentMethod == 'BANK_TRANSFER' and o.paymentStatus != 'PAID'}">
+                                                    <button type="button" class="btn btn-sm btn-secondary w-100 fw-bold" disabled
+                                                            title="Cần xác nhận đã nhận tiền chuyển khoản trước khi hoàn tất">
+                                                        Hoàn tất (Chưa xác nhận CK)
+                                                    </button>
+                                                    <div class="text-danger small">
+                                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Bắt buộc bấm xác nhận đã chuyển khoản trước khi hoàn tất!
+                                                    </div>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <form action="${pageContext.request.contextPath}/staff/orders" method="post"
+                                                          data-staff-name="<c:out value='${sessionScope.currentUser.fullName}' />"
+                                                          onsubmit="return confirm('Xác nhận bạn (' + this.dataset.staffName + ') hoàn tất đơn hàng và chịu trách nhiệm xác nhận thanh toán?');">
+                                                        <input type="hidden" name="action" value="update-status">
+                                                        <input type="hidden" name="orderId" value="${o.id}">
+                                                        <input type="hidden" name="nextStatus" value="COMPLETED">
+                                                        <button type="submit" class="btn btn-sm btn-success w-100 fw-bold">
+                                                            ${o.paymentStatus == 'PAID' ? 'Hoàn tất đơn hàng' : 'Hoàn tất & Xác nhận đã thu COD'}
+                                                        </button>
+                                                    </form>
+                                                </c:otherwise>
+                                            </c:choose>
                                         </c:if>
                                         <c:if test="${o.status == 'PENDING' or o.status == 'CONFIRMED' or o.status == 'DELIVERING' or o.status == 'READY'}">
                                             <form action="${pageContext.request.contextPath}/staff/orders" method="post"

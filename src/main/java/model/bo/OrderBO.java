@@ -263,7 +263,7 @@ public class OrderBO {
                 paymentDAO.insert(conn, p);
             }
 
-            orderDAO.markReservationDepositPaid(conn, reservationId, res.getDepositRequired());
+            orderDAO.markReservationDepositPaid(conn, reservationId, res.getDepositRequired(), staffId);
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             DBContext.rollbackQuietly(conn);
@@ -329,8 +329,9 @@ public class OrderBO {
             }
             String cleanResp = trimToNull(staffResponse);
             if (cleanResp != null) {
+                String staffLabel = orderDAO.findUserDisplayLabelById(conn, staffId);
                 orderDAO.updateReservationNote(conn, reservationId,
-                        appendFeedbackText(res.getNote(), cleanResp), staffId);
+                        appendFeedbackText(res.getNote(), cleanResp, staffLabel), staffId);
             }
             conn.commit();
         } catch (SQLException | RuntimeException e) {
@@ -371,8 +372,9 @@ public class OrderBO {
             }
             String cleanResp = trimToNull(staffResponse);
             if (cleanResp != null) {
+                String staffLabel = orderDAO.findUserDisplayLabelById(conn, staffId);
                 orderDAO.updateReservationNote(conn, reservationId,
-                        appendFeedbackText(res.getNote(), cleanResp), staffId);
+                        appendFeedbackText(res.getNote(), cleanResp, staffLabel), staffId);
             }
             conn.commit();
         } catch (SQLException | RuntimeException e) {
@@ -396,8 +398,9 @@ public class OrderBO {
             if (res == null) {
                 throw new IllegalArgumentException("Không tìm thấy phiếu đặt bàn.");
             }
+            String staffLabel = orderDAO.findUserDisplayLabelById(conn, staffId);
             orderDAO.updateReservationNote(conn, reservationId,
-                    appendFeedbackText(res.getNote(), cleanFeedback), staffId);
+                    appendFeedbackText(res.getNote(), cleanFeedback, staffLabel), staffId);
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             DBContext.rollbackQuietly(conn);
@@ -420,8 +423,9 @@ public class OrderBO {
             if (order == null) {
                 throw new IllegalArgumentException("Không tìm thấy đơn hàng.");
             }
+            String staffLabel = orderDAO.findUserDisplayLabelById(conn, staffId);
             orderDAO.updateOrderNote(conn, orderId,
-                    appendFeedbackText(order.getOrderNote(), cleanFeedback), staffId);
+                    appendFeedbackText(order.getOrderNote(), cleanFeedback, staffLabel), staffId);
             conn.commit();
         } catch (SQLException | RuntimeException e) {
             DBContext.rollbackQuietly(conn);
@@ -431,9 +435,10 @@ public class OrderBO {
         }
     }
 
-    private String appendFeedbackText(String existingNote, String feedback) {
+    private String appendFeedbackText(String existingNote, String feedback, String staffLabel) {
         String ts = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
-        String entry = "[Phản hồi nhà hàng " + ts + "]: " + feedback;
+        String actor = (staffLabel != null && !staffLabel.isEmpty()) ? (" - " + staffLabel) : "";
+        String entry = "[Phản hồi nhà hàng" + actor + " " + ts + "]: " + feedback;
         if (existingNote == null || existingNote.trim().isEmpty()) {
             return entry;
         }
@@ -859,15 +864,23 @@ public class OrderBO {
             boolean markCompleted = "COMPLETED".equals(nextStatus);
             if (markCompleted && !"PAID".equals(paymentStatus)) {
                 List<Payment> payments = paymentDAO.findByOrderId(conn, orderId);
-                boolean verified = false;
+                Payment settlementPayment = null;
                 for (Payment p : payments) {
                     if ("ORDER_SETTLEMENT".equals(p.getPaymentPurpose())) {
-                        paymentDAO.verifyPayment(conn, p.getId(), staffId, "VERIFIED");
-                        verified = true;
+                        settlementPayment = p;
                         break;
                     }
                 }
-                if (!verified) {
+                if (settlementPayment != null
+                        && "BANK_TRANSFER".equals(settlementPayment.getPaymentMethod())
+                        && !"VERIFIED".equals(settlementPayment.getStatus())) {
+                    throw new IllegalArgumentException(
+                            "Đơn thanh toán chuyển khoản QR chưa được đối soát nhận tiền. "
+                                    + "Bắt buộc bấm 'Xác nhận đã chuyển khoản' trước khi hoàn tất đơn.");
+                }
+                if (settlementPayment != null) {
+                    paymentDAO.verifyPayment(conn, settlementPayment.getId(), staffId, "VERIFIED");
+                } else {
                     Payment p = new Payment();
                     p.setPaymentCode(generateCode("PAY"));
                     p.setPaymentPurpose("ORDER_SETTLEMENT");

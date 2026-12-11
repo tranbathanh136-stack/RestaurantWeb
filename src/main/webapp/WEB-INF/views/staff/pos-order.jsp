@@ -21,6 +21,9 @@
                 <c:if test="${not empty order.updatedAt}">
                     | Cập nhật gần nhất: <fmt:formatDate value="${order.updatedAt}" pattern="HH:mm" />
                 </c:if>
+                <c:if test="${not empty order.staffName}">
+                    | <span class="text-dark fw-semibold"><i class="bi bi-person-check me-1 text-success"></i>NV phụ trách: <c:out value="${order.staffName}" /> (@<c:out value="${order.staffUsername}" />)</span>
+                </c:if>
             </div>
         </div>
         <div class="d-flex gap-2">
@@ -191,7 +194,8 @@
                     </div>
 
                     <form action="${pageContext.request.contextPath}/staff/pos/checkout" method="post"
-                          onsubmit="return confirm('Xác nhận chốt thanh toán và giải phóng bàn này?');">
+                          data-staff-name="<c:out value='${sessionScope.currentUser.fullName}' />"
+                          onsubmit="return confirm('Xác nhận bạn (' + this.dataset.staffName + ') đã thu đủ tiền, chốt thanh toán và giải phóng bàn này?');">
                         <input type="hidden" name="action" value="checkout">
                         <input type="hidden" name="orderId" value="${order.id}">
                         <input type="hidden" name="tableId" value="${table.id}">
@@ -224,7 +228,7 @@
 
                     <c:if test="${empty order.reservationId and order.depositDeducted == 0}">
                         <form action="${pageContext.request.contextPath}/staff/pos" method="post" class="text-end"
-                              onsubmit="return confirm('Hủy mở bàn trống này và trả về trạng thái AVAILABLE?');">
+                              onsubmit="return confirm('Hủy mở bàn trống này và trả về trạng thái Bàn trống?');">
                             <input type="hidden" name="action" value="cancel-empty">
                             <input type="hidden" name="orderId" value="${order.id}">
                             <input type="hidden" name="tableId" value="${table.id}">

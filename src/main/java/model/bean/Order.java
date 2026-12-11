@@ -8,6 +8,8 @@ public class Order {
     private String orderType;
     private Integer userId;
     private Integer staffId;
+    private String staffName;
+    private String staffUsername;
     private Integer tableId;
     private String tableCode;
     private Integer reservationId;
@@ -67,6 +69,22 @@ public class Order {
 
     public void setStaffId(Integer staffId) {
         this.staffId = staffId;
+    }
+
+    public String getStaffName() {
+        return staffName;
+    }
+
+    public void setStaffName(String staffName) {
+        this.staffName = staffName;
+    }
+
+    public String getStaffUsername() {
+        return staffUsername;
+    }
+
+    public void setStaffUsername(String staffUsername) {
+        this.staffUsername = staffUsername;
     }
 
     public Integer getTableId() {

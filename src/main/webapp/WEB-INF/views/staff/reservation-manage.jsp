@@ -67,6 +67,9 @@
                                         <c:if test="${not empty r.updatedAt}">
                                             | Cập nhật: <fmt:formatDate value="${r.updatedAt}" pattern="dd/MM/yyyy HH:mm" />
                                         </c:if>
+                                        <c:if test="${not empty r.handlerName}">
+                                            | <span class="text-dark fw-semibold"><i class="bi bi-person-check me-1 text-success"></i>NV xử lý: <c:out value="${r.handlerName}" /> (@<c:out value="${r.handlerUsername}" />)</span>
+                                        </c:if>
                                     </div>
                                 </div>
                                 <div class="d-flex gap-2 align-items-center">
@@ -119,6 +122,15 @@
                                                             </c:choose>
                                                         </div>
                                                     </c:if>
+                                                    <c:if test="${p.status == 'VERIFIED' and not empty p.verifierName}">
+                                                        <div class="text-success small mt-1">
+                                                            <i class="bi bi-shield-check me-1"></i>Xác nhận cọc bởi:
+                                                            <strong><c:out value="${p.verifierName}" /></strong> (@<c:out value="${p.verifierUsername}" />)
+                                                            <c:if test="${not empty p.verifiedAt}">
+                                                                lúc <fmt:formatDate value="${p.verifiedAt}" pattern="dd/MM/yyyy HH:mm" />
+                                                            </c:if>
+                                                        </div>
+                                                    </c:if>
                                                 </c:forEach>
                                             </c:when>
                                             <c:otherwise>
@@ -128,7 +140,9 @@
                                     </div>
                                     <div class="col-md-3 text-md-end">
                                         <c:if test="${r.status == 'PENDING' and r.hasPreorder and r.depositStatus == 'UNPAID'}">
-                                            <form action="${pageContext.request.contextPath}/staff/reservations" method="post" class="mb-2">
+                                            <form action="${pageContext.request.contextPath}/staff/reservations" method="post" class="mb-2"
+                                                  data-staff-name="<c:out value='${sessionScope.currentUser.fullName}' />"
+                                                  onsubmit="return confirm('Xác nhận bạn (' + this.dataset.staffName + ') đã kiểm tra tiền cọc về tài khoản nhà hàng và chịu trách nhiệm đối soát?');">
                                                 <input type="hidden" name="action" value="verify-deposit">
                                                 <input type="hidden" name="reservationId" value="${r.id}">
                                                 <button type="submit" class="btn btn-sm btn-primary w-100">

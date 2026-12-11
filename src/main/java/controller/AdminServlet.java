@@ -27,6 +27,7 @@ import util.JsonUtil;
         urlPatterns = {
             "/admin",
             "/admin/dashboard",
+            "/admin/audit",
             "/admin/categories",
             "/admin/menu",
             "/admin/tables",
@@ -56,6 +57,9 @@ public class AdminServlet extends HttpServlet {
             switch (servletPath) {
                 case "/admin/dashboard":
                     showDashboard(request, response);
+                    break;
+                case "/admin/audit":
+                    showAudit(request, response);
                     break;
                 case "/admin/categories":
                     showCategories(request, response);
@@ -147,6 +151,34 @@ public class AdminServlet extends HttpServlet {
 
         request.setAttribute("activeAdminMenu", "dashboard");
         request.getRequestDispatcher("/WEB-INF/views/admin/dashboard.jsp").forward(request, response);
+    }
+
+    private void showAudit(HttpServletRequest request, HttpServletResponse response)
+            throws SQLException, ServletException, IOException {
+        LocalDate fromDate = parseDate(request.getParameter("fromDate"), LocalDate.now().withDayOfMonth(1));
+        LocalDate toDate = parseDate(request.getParameter("toDate"), LocalDate.now());
+        Integer staffId = parseNullablePositiveInt(request.getParameter("staffId"));
+        String orderType = trimParam(request.getParameter("orderType"));
+        boolean anomaliesOnly = "1".equals(request.getParameter("anomaliesOnly"))
+                || "true".equalsIgnoreCase(request.getParameter("anomaliesOnly"))
+                || "on".equalsIgnoreCase(request.getParameter("anomaliesOnly"));
+
+        try {
+            Map<String, Object> data = adminBO.getAuditData(fromDate, toDate, staffId, orderType, anomaliesOnly);
+            for (Map.Entry<String, Object> entry : data.entrySet()) {
+                request.setAttribute(entry.getKey(), entry.getValue());
+            }
+        } catch (IllegalArgumentException e) {
+            request.getSession(true).setAttribute(AppConstants.SESSION_FLASH_ERROR, e.getMessage());
+            Map<String, Object> fallback = adminBO.getAuditData(
+                    LocalDate.now().withDayOfMonth(1), LocalDate.now(), null, null, false);
+            for (Map.Entry<String, Object> entry : fallback.entrySet()) {
+                request.setAttribute(entry.getKey(), entry.getValue());
+            }
+        }
+
+        request.setAttribute("activeAdminMenu", "audit");
+        request.getRequestDispatcher("/WEB-INF/views/admin/audit.jsp").forward(request, response);
     }
 
     private void showCategories(HttpServletRequest request, HttpServletResponse response)

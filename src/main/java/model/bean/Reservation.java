@@ -25,6 +25,8 @@ public class Reservation {
     private String depositStatus;
     private String status;
     private Integer handledBy;
+    private String handlerName;
+    private String handlerUsername;
     private Timestamp createdAt;
     private Timestamp updatedAt;
 
@@ -189,6 +191,22 @@ public class Reservation {
 
     public void setHandledBy(Integer handledBy) {
         this.handledBy = handledBy;
+    }
+
+    public String getHandlerName() {
+        return handlerName;
+    }
+
+    public void setHandlerName(String handlerName) {
+        this.handlerName = handlerName;
+    }
+
+    public String getHandlerUsername() {
+        return handlerUsername;
+    }
+
+    public void setHandlerUsername(String handlerUsername) {
+        this.handlerUsername = handlerUsername;
     }
 
     public Timestamp getCreatedAt() {

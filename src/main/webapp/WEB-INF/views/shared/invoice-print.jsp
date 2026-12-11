@@ -60,8 +60,10 @@
             </c:if>
             <c:if test="${not empty staffName}">
                 <div class="d-flex justify-content-between">
-                    <span>Nhân viên:</span>
-                    <span><c:out value="${staffName}" /></span>
+                    <span>Nhân viên phụ trách:</span>
+                    <span>
+                        <c:out value="${staffName}" /><c:if test="${not empty order.staffUsername}"> (@<c:out value="${order.staffUsername}" />)</c:if>
+                    </span>
                 </div>
             </c:if>
             <c:if test="${not empty order.receiverName}">
@@ -136,16 +138,35 @@
             </div>
             <div class="d-flex justify-content-between mt-1">
                 <span>Trạng thái thanh toán:</span>
-                <strong><c:out value="${order.paymentStatus}" /></strong>
+                <strong>
+                    <c:choose>
+                        <c:when test="${order.paymentStatus == 'PAID'}">Đã thanh toán</c:when>
+                        <c:when test="${order.paymentStatus == 'PARTIAL'}">Đã đặt cọc một phần</c:when>
+                        <c:otherwise>Chưa thanh toán</c:otherwise>
+                    </c:choose>
+                </strong>
             </div>
             <c:if test="${not empty payments}">
                 <div class="mt-2">
-                    <span class="fw-semibold">Giao dịch:</span>
+                    <span class="fw-semibold">Chi tiết giao dịch & Đối soát:</span>
                     <c:forEach var="p" items="${payments}">
                         <div class="text-muted">
-                            - <c:out value="${p.paymentMethod}" /> (<c:out value="${p.status}" />):
+                            - <c:choose>
+                                <c:when test="${p.paymentMethod == 'BANK_TRANSFER'}">Chuyển khoản QR</c:when>
+                                <c:when test="${p.paymentMethod == 'COD'}">Tiền mặt khi nhận hàng</c:when>
+                                <c:otherwise>Tiền mặt</c:otherwise>
+                            </c:choose>
+                            (<c:choose>
+                                <c:when test="${p.status == 'VERIFIED'}">Đã xác nhận</c:when>
+                                <c:when test="${p.status == 'REJECTED'}">Từ chối</c:when>
+                                <c:otherwise>Chờ đối soát</c:otherwise>
+                            </c:choose>):
                             <fmt:formatNumber value="${p.amount}" type="number" />đ
                             <c:if test="${not empty p.transferReference}"> | Mã CK: <c:out value="${p.transferReference}" /></c:if>
+                            <c:if test="${not empty p.verifierName}">
+                                | NV xác nhận: <strong><c:out value="${p.verifierName}" /></strong> (@<c:out value="${p.verifierUsername}" />)
+                                <c:if test="${not empty p.verifiedAt}"> lúc <fmt:formatDate value="${p.verifiedAt}" pattern="dd/MM/yyyy HH:mm" /></c:if>
+                            </c:if>
                         </div>
                     </c:forEach>
                 </div>

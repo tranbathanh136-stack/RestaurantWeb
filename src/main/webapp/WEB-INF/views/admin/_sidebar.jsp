@@ -14,6 +14,12 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link ${activeAdminMenu == 'audit' ? 'active bg-warning text-dark fw-semibold' : 'text-dark'}"
+                   href="${pageContext.request.contextPath}/admin/audit">
+                    <i class="bi bi-shield-check me-2"></i>Đối soát &amp; Truy vết
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link ${activeAdminMenu == 'categories' ? 'active bg-warning text-dark fw-semibold' : 'text-dark'}"
                    href="${pageContext.request.contextPath}/admin/categories">
                     <i class="bi bi-tags me-2"></i>Danh mục món

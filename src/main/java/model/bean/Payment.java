@@ -13,6 +13,8 @@ public class Payment {
     private String transferReference;
     private String status;
     private Integer verifiedBy;
+    private String verifierName;
+    private String verifierUsername;
     private Timestamp paidAt;
     private Timestamp verifiedAt;
 
@@ -97,6 +99,22 @@ public class Payment {
 
     public void setVerifiedBy(Integer verifiedBy) {
         this.verifiedBy = verifiedBy;
+    }
+
+    public String getVerifierName() {
+        return verifierName;
+    }
+
+    public void setVerifierName(String verifierName) {
+        this.verifierName = verifierName;
+    }
+
+    public String getVerifierUsername() {
+        return verifierUsername;
+    }
+
+    public void setVerifierUsername(String verifierUsername) {
+        this.verifierUsername = verifierUsername;
     }
 
     public Timestamp getPaidAt() {
