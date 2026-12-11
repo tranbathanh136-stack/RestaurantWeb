@@ -31,6 +31,14 @@ public class CategoryDAO {
         return search(null, null);
     }
 
+    public List<Category> findAll(boolean activeOnly) throws SQLException {
+        return search(null, activeOnly ? Boolean.TRUE : null);
+    }
+
+    public List<Category> search(String keyword, boolean activeOnly) throws SQLException {
+        return search(keyword, activeOnly ? Boolean.TRUE : null);
+    }
+
     public Category findById(int id) throws SQLException {
         String sql = "SELECT * FROM categories WHERE id = ?";
         try (Connection conn = DBContext.getConnection();
@@ -124,8 +132,33 @@ public class CategoryDAO {
         }
     }
 
+    public boolean updateActive(int id, boolean active) throws SQLException {
+        String sql = "UPDATE categories SET is_active = ? WHERE id = ?";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, active);
+            ps.setInt(2, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     public int countNonDeletedMenuItems(int categoryId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM menu_items WHERE category_id = ? AND is_deleted = 0";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, categoryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    public int countMenuItems(int categoryId) throws SQLException {
+        return countNonDeletedMenuItems(categoryId);
+    }
+
+    public int countAllMenuItemsIncludingDeleted(int categoryId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM menu_items WHERE category_id = ?";
         try (Connection conn = DBContext.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, categoryId);
@@ -142,5 +175,9 @@ public class CategoryDAO {
             ps.setInt(1, categoryId);
             return ps.executeUpdate() > 0;
         }
+    }
+
+    public boolean delete(int id) throws SQLException {
+        return deleteById(id);
     }
 }

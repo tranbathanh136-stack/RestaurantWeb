@@ -240,6 +240,10 @@ public class MenuItemDAO {
         return list;
     }
 
+    public List<MenuItem> search(String keyword, Integer categoryId, boolean availableOnly) throws SQLException {
+        return findAllForAdmin(keyword, categoryId, availableOnly ? Boolean.TRUE : null);
+    }
+
     public int insert(MenuItem item) throws SQLException {
         String sql = "INSERT INTO menu_items (category_id, name, description, price, image_url, is_available, is_deleted) "
                 + "VALUES (?, ?, ?, ?, ?, ?, 0)";

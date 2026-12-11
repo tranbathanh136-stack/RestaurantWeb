@@ -23,3 +23,5 @@ ROLE_USER.md
 # OS generated files
 .DS_Store
 Thumbs.db
+
+/bin

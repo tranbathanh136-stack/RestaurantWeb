@@ -90,10 +90,21 @@ public class UserDAO {
     }
 
     public boolean existsByEmail(String email) throws SQLException {
-        String sql = "SELECT 1 FROM users WHERE email = ? LIMIT 1";
+        return existsByEmail(email, null);
+    }
+
+    public boolean existsByEmail(String email, Integer excludeId) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT 1 FROM users WHERE email = ?");
+        if (excludeId != null) {
+            sql.append(" AND id <> ?");
+        }
+        sql.append(" LIMIT 1");
         try (Connection conn = DBContext.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql.toString())) {
             ps.setString(1, email);
+            if (excludeId != null) {
+                ps.setInt(2, excludeId);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
@@ -196,6 +207,26 @@ public class UserDAO {
             ps.setString(1, role);
             ps.setBoolean(2, active);
             ps.setInt(3, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateRole(int userId, String role) throws SQLException {
+        String sql = "UPDATE users SET role = ? WHERE id = ?";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, role);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public boolean updateActive(int userId, boolean active) throws SQLException {
+        String sql = "UPDATE users SET is_active = ? WHERE id = ?";
+        try (Connection conn = DBContext.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, active);
+            ps.setInt(2, userId);
             return ps.executeUpdate() > 0;
         }
     }
