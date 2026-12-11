@@ -209,21 +209,26 @@ INSERT INTO users (username, password_hash, full_name, email, phone, address, ro
 ('staff01', '$2a$10$huXio4it4qLnlzNalLXEvOx9oJJrJytTGcDYsJ.muchH9SW5xwbCS', 'Nguyễn Văn Phục Vụ', 'staff01@restaurant.local', '0901000002', '54 Nguyễn Lương Bằng, Đà Nẵng', 'STAFF', 1),
 ('user01', '$2a$10$huXio4it4qLnlzNalLXEvOx9oJJrJytTGcDYsJ.muchH9SW5xwbCS', 'Trần Thị Khách Hàng', 'user01@restaurant.local', '0901000003', '123 Lê Duẩn, Đà Nẵng', 'USER', 1);
 
--- Danh muc mau
+-- Danh muc mau (gop du 6 danh muc: 5 danh muc cua nhom + Lau & Nuong)
 INSERT INTO categories (name, description, display_order, is_active) VALUES
-('Khai vị', 'Các món khai vị nhẹ nhàng trước bữa chính', 1, 1),
-('Món chính', 'Các món đặc sản chế biến nóng tại bếp', 2, 1),
+('Món khai vị', 'Kích thích vị giác trước bữa chính như gỏi, salad, súp, chả giò, đồ chiên nhẹ', 1, 1),
+('Món chính', 'Phần đậm đà và no nhất của bữa ăn gồm thịt, hải sản, cá, cơm, mì', 2, 1),
 ('Lẩu & Nướng', 'Các món lẩu và nướng phục vụ theo nhóm', 3, 1),
-('Đồ uống', 'Nước ép, trà trái cây và thức uống giải khát', 4, 1);
+('Món phụ / Ăn kèm', 'Rau xào, khoai tây chiên/nghiền, cơm trắng, cơm chiên, bánh mì ăn kèm món chính', 4, 1),
+('Món tráng miệng', 'Làm dịu vị cuối bữa như bánh ngọt, flan, tàu hũ, rau câu, kem, chè hoặc trái cây tươi', 5, 1),
+('Đồ uống', 'Nước ép, trà trái cây, cà phê và thức uống giải khát', 6, 1);
 
--- Mon an mau
+-- Mon an mau (gop bo mon cua nhom + mon mac dinh cua Base)
 INSERT INTO menu_items (category_id, name, description, price, image_url, is_available, is_deleted) VALUES
+(1, 'Chả giò tôm đất', 'Món cuốn chiên giòn quen thuộc với lớp vỏ giòn rụm bao bọc phần nhân tôm đất đậm đà bên trong', 89000, '/assets/images/default-dish.svg', 1, 0),
 (1, 'Gỏi ngó sen tôm thịt', 'Ngó sen giòn kết hợp tôm tươi, thịt ba chỉ và nước mắm chua ngọt', 85000, '/assets/images/default-dish.svg', 1, 0),
-(1, 'Chả giò hải sản', 'Chả giò chiên giòn nhân tôm mực sốt mayonnaise', 75000, '/assets/images/default-dish.svg', 1, 0),
-(2, 'Cơm chiên hải sản', 'Cơm chiên tơi vàng với tôm, mực, trứng và rau củ', 110000, '/assets/images/default-dish.svg', 1, 0),
+(2, 'Cá tầm nướng riềng mẻ', 'Mùi thơm đặc trưng của riềng mẻ, da cá xém cạnh giòn nhẹ, thịt béo ngậy ít xương', 169000, '/assets/images/default-dish.svg', 1, 0),
 (2, 'Bò lúc lắc khoai tây', 'Thăn bò mềm xào lửa lớn kèm khoai tây chiên giòn', 165000, '/assets/images/default-dish.svg', 1, 0),
 (3, 'Lẩu Thái hải sản (Nhỏ)', 'Nước lẩu chua cay đậm đà kèm tôm, mực, nghêu và rau tươi', 260000, '/assets/images/default-dish.svg', 1, 0),
-(4, 'Trà đào cam sả', 'Trà đen ủ lạnh kết hợp đào ngâm, cam vàng và sả thơm', 35000, '/assets/images/default-dish.svg', 1, 0);
+(4, 'Cơm chiên tỏi', 'Cơm chiên thơm lừng hạt tơi, điểm chút hành lá, hợp ăn kèm các món sốt', 78000, '/assets/images/default-dish.svg', 1, 0),
+(5, 'Tàu hũ nóng nước đường gừng', 'Tàu hũ nóng kèm nước đường gừng thơm dịu, ấm bụng và không gây nặng bụng', 20000, '/assets/images/default-dish.svg', 1, 0),
+(6, 'Trà tắc', 'Vị chua thanh tự nhiên cân bằng độ ngọt dịu, giải khát nhanh và giúp bữa ăn nhẹ nhàng hơn', 15000, '/assets/images/default-dish.svg', 1, 0),
+(6, 'Trà đào cam sả', 'Trà đen ủ lạnh kết hợp đào ngâm, cam vàng và sả thơm', 35000, '/assets/images/default-dish.svg', 1, 0);
 
 -- Ban an mau
 INSERT INTO restaurant_tables (table_code, area, capacity, status, is_active) VALUES
