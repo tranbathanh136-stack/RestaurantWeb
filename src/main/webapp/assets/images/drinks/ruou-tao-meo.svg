@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <ellipse cx="320" cy="410" rx="150" ry="22" fill="#00000022"/>
+  
+  <path d="M300 75 L340 75 L344 150 L372 195 L372 388 L268 388 L268 195 L296 150 Z" fill="#d97706" stroke="#fde68a" stroke-width="4"/>
+  <rect x="296" y="62" width="48" height="18" rx="5" fill="#78350f"/>
+  <rect x="274" y="220" width="92" height="104" rx="8" fill="#fef3c7"/>
+  <text x="320" y="262" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#78350f">TÁO MÈO</text>
+  <text x="320" y="288" text-anchor="middle" font-family="Arial" font-size="13" fill="#92400e">Tây Bắc 500ml</text>
+
+  <text x="320" y="454" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffffcc">RƯỢU TÁO MÈO TÂY BẮC</text>
+</svg>
