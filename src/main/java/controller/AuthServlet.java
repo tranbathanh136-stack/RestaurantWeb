@@ -118,6 +118,7 @@ public class AuthServlet extends HttpServlet {
         try {
             User loggedIn = authBO.login(identifier, password);
             HttpSession session = request.getSession(true);
+            request.changeSessionId();
             session.setAttribute(AppConstants.SESSION_CURRENT_USER, loggedIn);
 
             String role = loggedIn.getRole() == null ? "" : loggedIn.getRole().toUpperCase(Locale.ROOT);

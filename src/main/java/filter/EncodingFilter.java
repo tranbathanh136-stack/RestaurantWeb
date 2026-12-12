@@ -7,6 +7,7 @@ import javax.servlet.FilterConfig;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
+import javax.servlet.http.HttpServletRequest;
 
 public class EncodingFilter implements Filter {
 
@@ -21,7 +22,16 @@ public class EncodingFilter implements Filter {
         if (request.getCharacterEncoding() == null) {
             request.setCharacterEncoding("UTF-8");
         }
-        response.setCharacterEncoding("UTF-8");
+        boolean isStaticAsset = false;
+        if (request instanceof HttpServletRequest) {
+            HttpServletRequest httpReq = (HttpServletRequest) request;
+            String contextPath = httpReq.getContextPath();
+            String path = httpReq.getRequestURI().substring(contextPath.length());
+            isStaticAsset = path.startsWith("/assets/") || path.startsWith("/uploads/");
+        }
+        if (!isStaticAsset) {
+            response.setCharacterEncoding("UTF-8");
+        }
         chain.doFilter(request, response);
     }
 

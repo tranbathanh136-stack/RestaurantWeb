@@ -1,6 +1,8 @@
 package filter;
 
 import java.io.IOException;
+import java.sql.SQLException;
+import java.util.Locale;
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
 import javax.servlet.FilterConfig;
@@ -11,10 +13,13 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import model.bean.User;
+import model.bo.AuthBO;
 import util.AppConstants;
 import util.JsonUtil;
 
 public class AuthRoleFilter implements Filter {
+
+    private final AuthBO authBO = new AuthBO();
 
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
@@ -34,7 +39,7 @@ public class AuthRoleFilter implements Filter {
             path = "/";
         }
 
-        if (isPublicPath(path)) {
+        if (isStaticPath(path)) {
             chain.doFilter(request, response);
             return;
         }
@@ -43,10 +48,43 @@ public class AuthRoleFilter implements Filter {
         User currentUser = (session != null)
                 ? (User) session.getAttribute(AppConstants.SESSION_CURRENT_USER)
                 : null;
-        String role = (currentUser != null && currentUser.getRole() != null)
-                ? currentUser.getRole().toUpperCase()
-                : null;
         boolean isApi = path.startsWith("/api/");
+
+        if (currentUser != null && !"/logout".equals(path)) {
+            User freshUser;
+            try {
+                freshUser = authBO.getUserById(currentUser.getId());
+            } catch (SQLException e) {
+                throw new ServletException("Lỗi xác thực phiên người dùng.", e);
+            }
+            if (freshUser == null || !freshUser.isActive()) {
+                session.invalidate();
+                if (isApi) {
+                    JsonUtil.writeError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                            "Tài khoản của bạn đã bị khóa hoặc không còn tồn tại.");
+                    return;
+                }
+                request.getSession(true).setAttribute(AppConstants.SESSION_FLASH_ERROR,
+                        "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
+                response.sendRedirect(request.getContextPath() + "/login");
+                return;
+            }
+            session.setAttribute(AppConstants.SESSION_CURRENT_USER, freshUser);
+            currentUser = freshUser;
+            if (AppConstants.ROLE_STAFF.equalsIgnoreCase(freshUser.getRole())
+                    || AppConstants.ROLE_ADMIN.equalsIgnoreCase(freshUser.getRole())) {
+                session.removeAttribute(AppConstants.SESSION_CART);
+            }
+        }
+
+        if (isPublicPath(path)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        String role = (currentUser != null && currentUser.getRole() != null)
+                ? currentUser.getRole().toUpperCase(Locale.ROOT)
+                : null;
 
         if (isCartPath(path)) {
             if (role == null || AppConstants.ROLE_USER.equals(role)) {
@@ -99,6 +137,11 @@ public class AuthRoleFilter implements Filter {
         chain.doFilter(request, response);
     }
 
+    private boolean isStaticPath(String path) {
+        return path.startsWith("/assets/")
+                || path.startsWith("/uploads/");
+    }
+
     private boolean isPublicPath(String path) {
         return path.equals("/")
                 || path.equals("/home")
@@ -106,9 +149,7 @@ public class AuthRoleFilter implements Filter {
                 || path.equals("/menu")
                 || path.equals("/menu/detail")
                 || path.equals("/login")
-                || path.equals("/register")
-                || path.startsWith("/assets/")
-                || path.startsWith("/uploads/");
+                || path.equals("/register");
     }
 
     private boolean isCartPath(String path) {

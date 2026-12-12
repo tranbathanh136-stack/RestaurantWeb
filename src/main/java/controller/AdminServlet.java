@@ -121,8 +121,9 @@ public class AdminServlet extends HttpServlet {
             session.setAttribute(AppConstants.SESSION_FLASH_ERROR, e.getMessage());
             response.sendRedirect(request.getContextPath() + servletPath);
         } catch (SQLException e) {
+            getServletContext().log("Lỗi cơ sở dữ liệu tại AdminServlet [" + servletPath + "]", e);
             session.setAttribute(AppConstants.SESSION_FLASH_ERROR,
-                    "Lỗi cơ sở dữ liệu: " + e.getMessage());
+                    "Lỗi hệ thống khi xử lý dữ liệu. Vui lòng thử lại sau.");
             response.sendRedirect(request.getContextPath() + servletPath);
         }
     }
